@@ -1,0 +1,71 @@
+import uvicorn
+from fastapi import FastAPI, Request, HTTPException, status
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
+
+# 1. Initialize the Limiter.
+# 'key_func' defines how SlowAPI identifies a unique caller. 
+# 'get_remote_address' tracks them by their client IP address.
+limiter = Limiter(key_func=get_remote_address)
+
+app = FastAPI(title="Secure AI Reporting Proxy")
+
+# 2. Attach the Limiter to the FastAPI application state.
+app.state.limiter = limiter
+
+# 3. Register the default SlowAPI exception handler.
+# tthis automatically catches rate-limit breaches and returns an HTTP 429 response.
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+# --- Custom Key Function
+    """
+    Alternative tracking method: Instead of IP address, track rate limits 
+    by an authentication token or User ID passed from your client/agent.
+    """
+def get_user_id_from_header(request: Request) -> str:
+    user_id = request.headers.get("X-User-ID", "anonymous")
+    return user_id
+
+
+# --- API Endpoints (The Security Layer Gateways) ---
+
+@app.post("/proxy/execute-sql")
+@limiter.limit("5/minute")  # Limits this specific endpoint to 5 requests per minute per IP
+async def execute_sql_endpoint(request: Request, payload: dict):
+    """
+    Step 3 in your architecture: Receives the generated SQL query string 
+    from the LangChain AI Reporting Agent.
+    """
+    # Extract data from the agent's payload
+    generated_sql = payload.get("sql_query")
+    
+    if not generated_sql:
+        raise HTTPException(status_code=400, detail="Missing 'sql_query' parameter.")
+        
+    # --- DETERMINISTIC RULES GO HERE ---
+    # e.g., SQL parsing, regex checking, validation, appending LIMIT 100
+    
+    # Simulate forwarding to the AI-accessible Replica (Step 4 & 5)
+    return {
+        "status": "approved",
+        "message": "Query passed security checks and executed successfully.",
+        "executed_query": generated_sql,
+        "results": [
+            {"year": 2026, "revenue": 500000},
+            {"year": 2025, "revenue": 420000}
+        ]
+    }
+
+
+@app.get("/proxy/health")
+@limiter.limit("60/minute")  # A relaxed limit for system health checks
+async def health_check(request: Request):
+    """Simple diagnostic endpoint."""
+    return {"status": "healthy", "layer": "Deterministic Proxy Layer"}
+
+
+if __name__ == "__main__":
+    # Run the server locally on port 8000
+    uvicorn.run("proxy_gateway:app", host="127.0.0.1", port=8000, reload=True)
