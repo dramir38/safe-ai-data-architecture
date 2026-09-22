@@ -1,0 +1,51 @@
+# To programmatically extract table names and block multi-statement queries using SQLGlot, you can parse the SQL into an Abstract Syntax Tree (AST)
+# TO extract all table names:
+# You can use sqlglot.parse_one() to parse the query and then call .find_all(sqlglot.exp.Table) to find all table references in the AST.
+import sqlglot
+from sqlglot import exp
+
+def extract_table_names(sql_query, dialect="sqlserver"):
+    try:
+        # Parse the SQL query into an AST
+        expression = sqlglot.parse_one(sql_query, read=dialect)
+        
+        # Find all Table expressions and extract their names
+        tables = set()
+        for table in expression.find_all(exp.Table):
+            # sqlglot preserves case/quoting; .sql() or .name gives a clean string
+            tables.add(table.name)
+            
+        return list(tables)
+    except sqlglot.errors.ParseError as e:
+        print(f"Parsing error: {e}")
+        return []
+
+# Example usage:
+query = "SELECT * FROM users u JOIN orders o ON u.id = o.user_id WHERE u.status = 'active'"
+print(extract_table_names(query))
+# Output: ['users', 'orders']
+----------------------------------------------------------------------------------------------------------------------------------------------------
+
+# To block queries containing multiple statements, use sqlglot.parse() instead of parse_one.
+# sqlglot.parse() parses a string into a list of expressions.
+# If the list contains more than one element, it means multiple distinct statements were detected (e.g., separated by a semicolon).
+
+import sqlglot
+
+def is_multi_statement(sql_query, dialect="sqlserver"):
+    try:
+        # sqlglot.parse returns a list of expressions
+        expressions = sqlglot.parse(sql_query, read=dialect)
+        
+        # If there is more than one expression, block it
+        return len(expressions) > 1
+    except sqlglot.errors.ParseError:
+        # If it fails to parse completely, handle it as unsafe or invalid
+        return True
+
+# Example usage:
+safe_query = "SELECT * FROM users;"
+unsafe_query = "SELECT * FROM users; DROP TABLE users;"
+
+print(f"Is safe query multi-statement? {is_multi_statement(safe_query)}")  # False
+print(f"Is unsafe query multi-statement? {is_multi_statement(unsafe_query)}")  # True
