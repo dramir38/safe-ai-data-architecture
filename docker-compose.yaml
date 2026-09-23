@@ -1,2 +1,27 @@
 services: # all services should be orchestrated via this file
-  
+
+  db:
+    image: postgres:19
+    environment:
+      POSTGRES_DB: pagila
+      POSTGRES_PASSWORD: # not properly configured, KEEP THIS SECRET
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d # all sql files in this directory get ran on compose.
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  agent: # not properly configured, waiting on dockerfile for agent
+    build:
+      context: ./agent
+    environment:
+      DATABASE_URL: # postgres://postgres:"Password"@db:5432/pagila
+    ports:
+      - "8000:8000"
+
+
+
+
+
+volumes:
+  db-data:
