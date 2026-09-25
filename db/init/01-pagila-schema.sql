@@ -281,7 +281,7 @@ CREATE TABLE public.customer (
     create_date date DEFAULT CURRENT_DATE NOT NULL,
     last_update timestamp with time zone DEFAULT now(),
     active integer,
-    uuid uuid DEFAULT uuidv7() NOT NULL
+    uuid uuid DEFAULT uuidv7() NOT NULL --ERROR LINE, uuidv7() is not a valid function
 );
 
 
