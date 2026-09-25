@@ -1,5 +1,4 @@
 from dataclasses import dataclass, field
-
 from sqlglot import parse
 from sqlglot import expressions as exp
 from sqlglot.errors import ParseError
