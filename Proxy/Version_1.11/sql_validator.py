@@ -1,0 +1,401 @@
+from dataclasses import dataclass, field
+
+from sqlglot import parse
+from sqlglot import expressions as exp
+from sqlglot.errors import ParseError
+
+
+@dataclass
+class ValidationResult:
+    allowed: bool
+    reason: str
+
+    # Useful later for audit logging
+    tables: list[str] = field(default_factory=list)
+    columns: list[str] = field(default_factory=list)
+
+
+class SQLValidator:
+
+    def __init__(self):
+
+        # --------------------------------------------------
+        # SECURITY POLICY
+        # --------------------------------------------------
+        # These are temporary Pagila-based policies.
+        # Later these can be moved into a config file.
+
+        self.allowed_columns = {
+
+            "film": {
+                "film_id",
+                "title",
+                "description",
+                "release_year",
+                "rental_duration",
+                "rental_rate",
+                "length",
+                "replacement_cost",
+                "rating"
+            },
+
+            "actor": {
+                "actor_id",
+                "first_name",
+                "last_name"
+            },
+
+            "category": {
+                "category_id",
+                "name"
+            },
+
+            "film_actor": {
+                "actor_id",
+                "film_id"
+            },
+
+            "film_category": {
+                "film_id",
+                "category_id"
+            },
+
+            "inventory": {
+                "inventory_id",
+                "film_id",
+                "store_id"
+            },
+
+            "rental": {
+                "rental_id",
+                "rental_date",
+                "inventory_id",
+                "customer_id",
+                "return_date"
+            },
+
+            "payment": {
+                "payment_id",
+                "customer_id",
+                "rental_id",
+                "amount",
+                "payment_date"
+            }
+        }
+
+        # Tables are derived from our policy rather than
+        # maintaining a second separate list.
+        self.allowed_tables = set(self.allowed_columns.keys())
+
+    def _get_cte_info(self, query):
+
+        cte_names = set()
+        cte_output_columns = {}
+
+        for cte in query.find_all(exp.CTE):
+
+            cte_name = cte.alias
+            cte_names.add(cte_name)
+
+            output_columns = set()
+            cte_query = cte.this
+
+            for select in cte_query.find_all(exp.Select):
+
+                for expression in select.expressions:
+
+                    alias = expression.alias
+
+                    if alias:
+                        output_columns.add(alias)
+
+                    elif isinstance(expression, exp.Column):
+                        output_columns.add(expression.name)
+
+            cte_output_columns[cte_name] = output_columns
+
+        return cte_names, cte_output_columns
+
+    def _get_physical_tables(self, query, cte_names):
+
+        all_table_references = {
+            table.name
+            for table in query.find_all(exp.Table)
+        }
+
+        return all_table_references - cte_names
+
+    def _get_table_aliases(self, query, cte_names):
+
+        table_aliases = {}
+
+        for table in query.find_all(exp.Table):
+
+            real_table_name = table.name
+            alias_name = table.alias
+
+            if real_table_name in cte_names:
+                continue
+
+            if alias_name:
+                table_aliases[alias_name] = real_table_name
+
+        return table_aliases
+
+    def _validate_tables(self, referenced_tables):
+
+        unauthorized_tables = (
+                referenced_tables - self.allowed_tables
+        )
+
+        if unauthorized_tables:
+            return ValidationResult(
+                False,
+                "Unauthorized table(s): "
+                + ", ".join(sorted(unauthorized_tables)),
+                tables=sorted(referenced_tables)
+            )
+
+        return None
+
+    def _validate_wildcards(self, query, referenced_tables):
+
+        for select in query.find_all(exp.Select):
+
+            for expression in select.expressions:
+
+                # SELECT *
+                if isinstance(expression, exp.Star):
+                    return ValidationResult(
+                        False,
+                        "Wildcard SELECT (*) is not allowed. "
+                        "Columns must be explicitly requested.",
+                        tables=sorted(referenced_tables)
+                    )
+
+                # SELECT film.*
+                if (
+                        isinstance(expression, exp.Column)
+                        and isinstance(expression.this, exp.Star)
+                ):
+                    return ValidationResult(
+                        False,
+                        "Qualified wildcard selections are not allowed.",
+                        tables=sorted(referenced_tables)
+                    )
+
+        return None
+
+    def _validate_columns(
+            self,
+            query,
+            referenced_tables,
+            table_aliases,
+            cte_output_columns
+    ):
+
+        referenced_columns = list(
+            query.find_all(exp.Column)
+        )
+
+        # ------------------------------------------
+        # Require qualification with multiple tables
+        # ------------------------------------------
+
+        if len(referenced_tables) > 1:
+
+            for column in referenced_columns:
+
+                if not column.table:
+                    return ValidationResult(
+                        False,
+                        f"Column '{column.name}' must include its table "
+                        f"name when multiple tables are used.",
+                        tables=sorted(referenced_tables)
+                    )
+
+        # ------------------------------------------
+        # Validate qualified columns
+        # ------------------------------------------
+
+        for column in referenced_columns:
+
+            column_name = column.name
+            table_reference = column.table
+
+            if table_reference:
+
+                real_table_name = table_aliases.get(
+                    table_reference,
+                    table_reference
+                )
+
+                if real_table_name not in self.allowed_tables:
+                    return ValidationResult(
+                        False,
+                        f"Unauthorized table or alias: {table_reference}",
+                        tables=sorted(referenced_tables)
+                    )
+
+                if column_name not in self.allowed_columns[real_table_name]:
+                    return ValidationResult(
+                        False,
+                        f"Column '{column_name}' is not allowed "
+                        f"on table '{real_table_name}'.",
+                        tables=sorted(referenced_tables)
+                    )
+
+        # ------------------------------------------
+        # Collect CTE-created columns
+        # ------------------------------------------
+
+        all_cte_columns = set()
+
+        for columns in cte_output_columns.values():
+            all_cte_columns.update(columns)
+
+        # ------------------------------------------
+        # Validate unqualified columns
+        # ------------------------------------------
+
+        if len(referenced_tables) == 1:
+
+            table_name = next(iter(referenced_tables))
+
+            for column in referenced_columns:
+
+                if column.table:
+                    continue
+
+                column_name = column.name
+
+                if column_name in all_cte_columns:
+                    continue
+
+                if column_name not in self.allowed_columns[table_name]:
+                    return ValidationResult(
+                        False,
+                        f"Column '{column_name}' is not allowed "
+                        f"on table '{table_name}'.",
+                        tables=sorted(referenced_tables)
+                    )
+
+        return None
+
+    def validate(self, sql: str) -> ValidationResult:
+
+        # ------------------------------------------
+        # 1. Empty input
+        # ------------------------------------------
+
+        if not sql or not sql.strip():
+            return ValidationResult(
+                False,
+                "Query is empty."
+            )
+
+        # ------------------------------------------
+        # 2. Parse SQL
+        # ------------------------------------------
+
+        try:
+            statements = parse(sql, read="postgres")
+
+        except ParseError:
+            return ValidationResult(
+                False,
+                "Invalid SQL syntax."
+            )
+
+        # ------------------------------------------
+        # 3. Single statement only
+        # ------------------------------------------
+
+        if len(statements) != 1:
+            return ValidationResult(
+                False,
+                "Multiple SQL statements are not allowed."
+            )
+
+        query = statements[0]
+
+        # ------------------------------------------
+        # 4. Query operations only
+        # ------------------------------------------
+
+        if not isinstance(query, exp.Query):
+            return ValidationResult(
+                False,
+                "Only SELECT queries are allowed."
+            )
+
+        # ------------------------------------------
+        # 5. Discover query structure
+        # ------------------------------------------
+
+        cte_names, cte_output_columns = (
+            self._get_cte_info(query)
+        )
+
+        referenced_tables = self._get_physical_tables(
+            query,
+            cte_names
+        )
+
+        table_aliases = self._get_table_aliases(
+            query,
+            cte_names
+        )
+
+        # ------------------------------------------
+        # 6. Table security
+        # ------------------------------------------
+
+        result = self._validate_tables(
+            referenced_tables
+        )
+
+        if result:
+            return result
+
+        # ------------------------------------------
+        # 7. Wildcard security
+        # ------------------------------------------
+
+        result = self._validate_wildcards(
+            query,
+            referenced_tables
+        )
+
+        if result:
+            return result
+
+        # ------------------------------------------
+        # 8. Column security
+        # ------------------------------------------
+
+        result = self._validate_columns(
+            query,
+            referenced_tables,
+            table_aliases,
+            cte_output_columns
+        )
+
+        if result:
+            return result
+
+        # ------------------------------------------
+        # 9. Success
+        # ------------------------------------------
+
+        referenced_columns = {
+            column.name
+            for column in query.find_all(exp.Column)
+        }
+
+        return ValidationResult(
+            True,
+            "Query passed security validation.",
+            tables=sorted(referenced_tables),
+            columns=sorted(referenced_columns)
+        )
