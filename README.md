@@ -6,7 +6,11 @@
 ### Overview
 This project focus on creating AI safety tools for models that interact with sensitive databases, primarily using replication of data.
 
+<div align="center">
+
 ![Project Flowchart](Misc/SafeAiDataArchitechtureFlowchart.png)
+
+</div>
 
 ### Dependencies
 - Docker
