@@ -1,27 +1,37 @@
-services: # all services should be orchestrated via this file
-
+services:
   db:
-    image: postgres:19
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_DB: pagila
-      POSTGRES_PASSWORD: # not properly configured, KEEP THIS SECRET
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: secretpassword
     volumes:
-      - ./db/init:/docker-entrypoint-initdb.d # all sql files in this directory get ran on compose.
+      - ./db/init:/docker-entrypoint-initdb.d
       - db-data:/var/lib/postgresql/data
     ports:
       - "5432:5432"
 
-  agent: # not properly configured, waiting on dockerfile for agent
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
+  agent:
     build:
       context: ./agent
     environment:
-      DATABASE_URL: # postgres://postgres:"Password"@db:5432/pagila
+      DATABASE_URL: postgres://postgres:secretpassword@db:5432/pagila
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      - db
+      - ollama
+    stdin_open: true
+    tty: true
     ports:
       - "8000:8000"
 
-
-
-
-
 volumes:
   db-data:
+  ollama-data:
