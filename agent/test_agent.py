@@ -3,7 +3,9 @@ from langchain_ollama import OllamaLLM
 from langchain_core.prompts import ChatPromptTemplate
 
 # 1. Connect LangChain to your local Ollama model
-llm = OllamaLLM(model="qwen2.5-coder:1.5b")
+import os
+ollama_host = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+llm = OllamaLLM(model="qwen2.5-coder:1.5b", base_url=ollama_host)
 
 # 2. Define prompt instructions for SQL generation
 prompt = ChatPromptTemplate.from_messages([
@@ -46,3 +48,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    
