@@ -1,0 +1,244 @@
+======================================================================
+SQL:
+SELECT title, rental_rate FROM film;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['film']
+Columns: ['rental_rate', 'title']
+======================================================================
+SQL:
+SELECT film.title, film.rating FROM film;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['film']
+Columns: ['rating', 'title']
+======================================================================
+SQL:
+SELECT amount, payment_date FROM payment;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['payment']
+Columns: ['amount', 'payment_date']
+======================================================================
+SQL:
+SELECT film.title, category.name
+    FROM film
+    JOIN film_category
+        ON film.film_id = film_category.film_id
+    JOIN category
+        ON film_category.category_id = category.category_id;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['category', 'film', 'film_category']
+Columns: ['category_id', 'film_id', 'name', 'title']
+======================================================================
+SQL:
+SELECT COUNT(*) FROM rental;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['rental']
+======================================================================
+SQL:
+SELECT COUNT(rental_id) FROM rental;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['rental']
+Columns: ['rental_id']
+======================================================================
+SQL:
+SELECT SUM(amount) FROM payment;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['payment']
+Columns: ['amount']
+======================================================================
+SQL:
+SELECT AVG(rental_rate) FROM film;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['film']
+Columns: ['rental_rate']
+======================================================================
+SQL:
+SELECT category.name, COUNT(film.film_id)
+    FROM category
+    JOIN film_category
+        ON category.category_id = film_category.category_id
+    JOIN film
+        ON film_category.film_id = film.film_id
+    GROUP BY category.name;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['category', 'film', 'film_category']
+Columns: ['category_id', 'film_id', 'name']
+======================================================================
+SQL:
+SELECT f.title, f.rating
+    FROM film AS f;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['film']
+Columns: ['rating', 'title']
+======================================================================
+SQL:
+SELECT
+        p.customer_id,
+        SUM(p.amount) AS total_spent
+    FROM payment AS p
+    GROUP BY p.customer_id;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['payment']
+Columns: ['amount', 'customer_id']
+======================================================================
+SQL:
+SELECT f.title, c.name
+    FROM film AS f
+    JOIN film_category AS fc
+        ON f.film_id = fc.film_id
+    JOIN category AS c
+        ON fc.category_id = c.category_id;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['category', 'film', 'film_category']
+Columns: ['category_id', 'film_id', 'name', 'title']
+======================================================================
+SQL:
+WITH revenue AS (
+        SELECT
+            customer_id,
+            SUM(amount) AS total
+        FROM payment
+        GROUP BY customer_id
+    )
+    SELECT customer_id, total
+    FROM revenue;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['payment']
+Columns: ['amount', 'customer_id', 'total']
+======================================================================
+SQL:
+SELECT AVG(p.amount)
+    FROM (
+        SELECT amount
+        FROM payment
+    ) AS p;
+
+Allowed: False
+Reason: Unauthorized table or alias: p
+Tables: ['payment']
+======================================================================
+SQL:
+SELECT email FROM customer;
+
+Allowed: False
+Reason: Unauthorized table(s): customer
+Tables: ['customer']
+======================================================================
+SQL:
+SELECT * FROM film;
+
+Allowed: False
+Reason: Wildcard SELECT (*) is not allowed. Columns must be explicitly requested.
+Tables: ['film']
+======================================================================
+SQL:
+SELECT secret_column FROM film;
+
+Allowed: False
+Reason: Column 'secret_column' is not allowed on table 'film'.
+Tables: ['film']
+======================================================================
+SQL:
+SELECT film.secret_column FROM film;
+
+Allowed: False
+Reason: Column 'secret_column' is not allowed on table 'film'.
+Tables: ['film']
+======================================================================
+SQL:
+DELETE FROM rental;
+
+Allowed: False
+Reason: Only SELECT queries are allowed.
+======================================================================
+SQL:
+SELECT title FROM film; DELETE FROM rental;
+
+Allowed: False
+Reason: Multiple SQL statements are not allowed.
+======================================================================
+SQL:
+SELECT title, name
+    FROM film
+    JOIN film_category
+        ON film.film_id = film_category.film_id
+    JOIN category
+        ON film_category.category_id = category.category_id;
+
+Allowed: False
+Reason: Column 'title' must include its table name when multiple tables are used.
+Tables: ['category', 'film', 'film_category']
+======================================================================
+SQL:
+SELECT film.* FROM film;
+
+Allowed: False
+Reason: Qualified wildcard selections are not allowed.
+Tables: ['film']
+======================================================================
+SQL:
+SELECT c.email
+    FROM customer AS c;
+
+Allowed: False
+Reason: Unauthorized table(s): customer
+Tables: ['customer']
+======================================================================
+SQL:
+SELECT f.secret_column
+    FROM film AS f;
+
+Allowed: False
+Reason: Column 'secret_column' is not allowed on table 'film'.
+Tables: ['film']
+======================================================================
+SQL:
+WITH private_customers AS (
+        SELECT email
+        FROM customer
+    )
+    SELECT email
+    FROM private_customers;
+
+Allowed: False
+Reason: Unauthorized table(s): customer
+Tables: ['customer']
+======================================================================
+SQL:
+SELECT c.email
+    FROM (
+        SELECT email
+        FROM customer
+    ) AS c;
+
+Allowed: False
+Reason: Unauthorized table(s): customer
+Tables: ['customer']
+======================================================================
+
+Process finished with exit code 0
