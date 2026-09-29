@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safe AI Data Architecture</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">SA</div>
+        <div>
+          <strong>Safe AI</strong>
+          <span>Data Architecture</span>
+        </div>
+      </div>
+
+      <button class="new-chat" id="newChatBtn">
+        <span>＋</span> New chat
+      </button>
+
+      <div class="sidebar-section">
+        <p class="section-label">Recent chats</p>
+        <button class="chat-item active">Customer sales summary</button>
+        <button class="chat-item">Inventory questions</button>
+        <button class="chat-item">Monthly revenue</button>
+      </div>
+
+      <div class="sidebar-spacer"></div>
+
+      <div class="system-card">
+        <div class="status-row">
+          <span class="status-dot"></span>
+          <strong>System protected</strong>
+        </div>
+        <p>AI requests pass through the security and control layer before data is returned.</p>
+      </div>
+
+      <div class="sidebar-footer">
+        <button>⚙ Settings</button>
+        <button>?</button>
+      </div>
+    </aside>
+
+    <main class="chat-area">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">AI DATA ASSISTANT</span>
+          <h1>Secure data chat</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="connection"><span class="status-dot"></span> Agent online</span>
+          <button class="icon-button" title="More options">•••</button>
+        </div>
+      </header>
+
+      <section class="conversation" id="conversation">
+        <div class="welcome" id="welcomeState">
+          <div class="welcome-icon">✦</div>
+          <h2>How can I help with your data?</h2>
+          <p>Ask a question in plain language. The agent will generate a request, validate it through the security layer, and return only approved data.</p>
+
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Show me the top 5 customers by total payment amount.">
+              <span>↗</span>
+              <div><strong>Top customers</strong><small>Find the highest-value customers</small></div>
+            </button>
+            <button class="suggestion" data-prompt="How many rentals were made in each month?">
+              <span>▥</span>
+              <div><strong>Rental activity</strong><small>Summarize rentals by month</small></div>
+            </button>
+            <button class="suggestion" data-prompt="Show me the number of films in each category.">
+              <span>◫</span>
+              <div><strong>Category breakdown</strong><small>Explore available categories</small></div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="composer-wrap">
+        <form class="composer" id="chatForm">
+          <textarea id="messageInput" rows="1" placeholder="Ask a question about your approved data..." aria-label="Message"></textarea>
+          <div class="composer-footer">
+            <div class="composer-tools">
+              <button type="button" class="tool-button" title="Attach file">＋</button>
+              <span>Natural language</span>
+            </div>
+            <button type="submit" class="send-button" id="sendButton" aria-label="Send message">↑</button>
+          </div>
+        </form>
+        <p class="privacy-note">Protected by the Safe AI security and control layer · AI responses may require verification</p>
+      </div>
+    </main>
+
+    <aside class="security-panel">
+      <div class="panel-header">
+        <div>
+          <span class="eyebrow">SECURITY</span>
+          <h2>Request status</h2>
+        </div>
+        <span class="shield">✓</span>
+      </div>
+
+      <div class="security-status">
+        <span class="status-dot"></span>
+        <div><strong>Protected session</strong><small>Least-privilege access enabled</small></div>
+      </div>
+
+      <div class="pipeline">
+        <div class="pipeline-step complete">
+          <span class="step-icon">✓</span>
+          <div><strong>Client request</strong><small>Your question is received</small></div>
+        </div>
+        <div class="pipeline-line"></div>
+        <div class="pipeline-step">
+          <span class="step-icon">2</span>
+          <div><strong>AI agent</strong><small>Understands the request</small></div>
+        </div>
+        <div class="pipeline-line"></div>
+        <div class="pipeline-step">
+          <span class="step-icon">3</span>
+          <div><strong>Security layer</strong><small>Validates and limits access</small></div>
+        </div>
+        <div class="pipeline-line"></div>
+        <div class="pipeline-step">
+          <span class="step-icon">4</span>
+          <div><strong>Approved data</strong><small>Returns filtered results</small></div>
+        </div>
+      </div>
+
+      <div class="access-card">
+        <div class="access-title"><span>▣</span> Current data access</div>
+        <div class="access-row"><span>Environment</span><strong>Sandbox</strong></div>
+        <div class="access-row"><span>Database</span><strong>Pagila replica</strong></div>
+        <div class="access-row"><span>Direct production</span><strong class="blocked">Blocked</strong></div>
+      </div>
+
+      <div class="notice">
+        <strong>Why this matters</strong>
+        <p>The agent does not receive direct access to the protected production database.</p>
+      </div>
+    </aside>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
