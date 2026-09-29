@@ -38,7 +38,8 @@ services:
 
   agent: # Agent Python script service
     build:
-      context: ./agent
+      context: .
+      dockerfile: agent/Dockerfile
     environment:
       DATABASE_URL: postgres://postgres:secretpassword@db:5432/pagila
       OLLAMA_HOST: http://ollama:11434

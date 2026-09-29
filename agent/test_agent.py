@@ -1,6 +1,9 @@
 import sys
 from langchain_ollama import OllamaLLM
 from langchain_core.prompts import ChatPromptTemplate
+from sql_validator import SQLValidator
+
+validator = SQLValidator()
 
 # 1. Connect LangChain to your local Ollama model
 import os
@@ -18,7 +21,7 @@ chain = prompt | llm
 
 def main():
     print("=" * 60)
-    print("Phase 1: Local Text-to-SQL Generator (Interactive Test Shell)")
+    print("Phase 1: Local Text-to-SQL with Security Validation (Interactive Test Shell)")
     print("Type your request below. Type 'exit' or 'quit' to stop.")
     print("=" * 60 + "\n")
 
@@ -36,11 +39,45 @@ def main():
             print(f"\nProcessing request: '{user_question}'")
             print("Generating SQL Query...\n")
 
-            response = chain.invoke({"question": user_question})
+            response = chain.invoke({"question": user_question}).strip()
 
-            print("--- Generated Output ---")
-            print(response)
-            print("------------------------")
+            # Remove Markdown code fences if the model ignores instructions
+            generated_sql = response
+
+            if generated_sql.startswith("```"):
+                lines = generated_sql.splitlines()
+
+                if lines and lines[0].startswith("```"):
+                    lines = lines[1:]
+
+                if lines and lines[-1].strip() == "```":
+                    lines = lines[:-1]
+
+                generated_sql = "\n".join(lines).strip()
+
+            print("--- Generated SQL ---")
+            print(generated_sql)
+            print("---------------------")
+
+            # Send generated SQL through security controls
+            validation = validator.validate(generated_sql)
+
+            print("\n--- Security Validation ---")
+
+            if validation.allowed:
+                print("ALLOWED")
+            else:
+                print("BLOCKED")
+
+            print("Reason:", validation.reason)
+
+            if validation.tables:
+                print("Tables:", validation.tables)
+
+            if validation.columns:
+                print("Columns:", validation.columns)
+
+            print("---------------------------")
 
         except KeyboardInterrupt:
             print("\nExiting interactive test shell.")
