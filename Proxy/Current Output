@@ -334,5 +334,3 @@ Allowed: False
 Reason: LIMIT must be a numeric literal.
 Tables: ['film']
 ======================================================================
-
-Process finished with exit code 0
