@@ -138,9 +138,50 @@ SELECT AVG(p.amount)
         FROM payment
     ) AS p;
 
-Allowed: False
-Reason: Unauthorized table or alias: p
+Allowed: True
+Reason: Query passed security validation.
 Tables: ['payment']
+Columns: ['amount']
+======================================================================
+SQL:
+SELECT MIN(rental_rate) FROM film;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['film']
+Columns: ['rental_rate']
+======================================================================
+SQL:
+SELECT MAX(rental_rate) FROM film;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['film']
+Columns: ['rental_rate']
+======================================================================
+SQL:
+SELECT title FROM film LIMIT 50;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['film']
+Columns: ['title']
+======================================================================
+SQL:
+SELECT title FROM film LIMIT 1000;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['film']
+Columns: ['title']
+======================================================================
+SQL:
+SELECT title FROM film;
+
+Allowed: True
+Reason: Query passed security validation.
+Tables: ['film']
+Columns: ['title']
 ======================================================================
 SQL:
 SELECT email FROM customer;
@@ -239,6 +280,59 @@ SELECT c.email
 Allowed: False
 Reason: Unauthorized table(s): customer
 Tables: ['customer']
+======================================================================
+SQL:
+SELECT p.payment_date
+    FROM (
+        SELECT amount
+        FROM payment
+    ) AS p;
+
+Allowed: False
+Reason: Column 'payment_date' is not exposed by subquery 'p'.
+Tables: ['payment']
+======================================================================
+SQL:
+SELECT UPPER(title) FROM film;
+
+Allowed: False
+Reason: Function 'UPPER' is not allowed.
+Tables: ['film']
+======================================================================
+SQL:
+SELECT LENGTH(title) FROM film;
+
+Allowed: False
+Reason: Function 'LENGTH' is not allowed.
+Tables: ['film']
+======================================================================
+SQL:
+SELECT COUNT(UPPER(title)) FROM film;
+
+Allowed: False
+Reason: Function 'UPPER' is not allowed.
+Tables: ['film']
+======================================================================
+SQL:
+SELECT title FROM film LIMIT 5000;
+
+Allowed: False
+Reason: LIMIT 5000 exceeds the maximum allowed limit of 1000.
+Tables: ['film']
+======================================================================
+SQL:
+SELECT title FROM film LIMIT 0;
+
+Allowed: False
+Reason: LIMIT must be greater than zero.
+Tables: ['film']
+======================================================================
+SQL:
+SELECT title FROM film LIMIT -5;
+
+Allowed: False
+Reason: LIMIT must be a numeric literal.
+Tables: ['film']
 ======================================================================
 
 Process finished with exit code 0
