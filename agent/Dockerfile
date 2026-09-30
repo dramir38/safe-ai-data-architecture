@@ -14,7 +14,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY agent/test_agent.py .
 
 # Copy security validator
-COPY Proxy/Version_1.11/sql_validator.py .
+COPY Proxy/sql_validator.py .
 
 # Run CLI interactively
 CMD ["python", "test_agent.py"]
