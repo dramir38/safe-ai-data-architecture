@@ -4,7 +4,7 @@ WORKDIR /app
 
 RUN pip install --no-cache-dir fastapi uvicorn
 
-COPY backend/backend.py .
+COPY backend/main.py .
 COPY UI/ /app/UI/
 
 CMD ["uvicorn", "backend:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,4 +1,4 @@
-# main.py
+# API endpoints, request validation, orchestration, responses
 import uvicorn
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
