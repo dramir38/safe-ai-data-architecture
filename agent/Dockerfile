@@ -13,7 +13,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application script
 COPY agent/test_agent.py .
 
-# Copy security validator
+
+# Copy security validator WE CAN DELETE THIS
 COPY Proxy/sql_validator.py .
 
 # Run CLI interactively

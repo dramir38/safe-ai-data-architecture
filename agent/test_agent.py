@@ -1,8 +1,10 @@
 import sys
 from langchain_ollama import OllamaLLM
 from langchain_core.prompts import ChatPromptTemplate
-from sql_validator import SQLValidator
 
+
+# THESE WILL BE DELETED AND LOGIC WILL ONLY HAPPEN IN THE PROXY
+from sql_validator import SQLValidator
 validator = SQLValidator()
 
 # 1. Connect LangChain to your local Ollama model
@@ -18,6 +20,10 @@ prompt = ChatPromptTemplate.from_messages([
 
 # 3. Create the execution chain
 chain = prompt | llm
+
+
+# THIS NEEDS TO BE A FUNCTION THAT CAN BE CALLED IN THE AI.PY FILE AND RETURNS GENERATED SQL AT THE END OF THE FUNCTION
+
 
 def main():
     print("=" * 60)
@@ -59,7 +65,7 @@ def main():
             print(generated_sql)
             print("---------------------")
 
-            # Send generated SQL through security controls
+            # Send generated SQL through security controls THIS CAN BE MOVED TO MAIN BACKEND LOGIC
             validation = validator.validate(generated_sql)
 
             print("\n--- Security Validation ---")
