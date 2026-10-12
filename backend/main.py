@@ -1,0 +1,135 @@
+# API endpoints, request validation, orchestration, responses
+import uvicorn
+from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from users import generate_password, change_password, verify_user, get_password_hash, get_user_role, change_user_role, add_user
+from auth import hash_password, verify_password
+
+app = FastAPI()
+
+
+# Define the information we expect from the UI
+class QueryRequest(BaseModel):
+    question: str
+
+# Expected login information from the frontend
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+# Check that the backend is running
+@app.get("/api/health")
+def health():
+    return {"status": "running"}
+
+# Receive login credentials from frontend
+@app.post("/api/login")
+def login(request: LoginRequest):
+
+    # Check whether username exists
+    if not verify_user(request.username):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password."
+        )
+
+    # Retrieve stored password hash
+    password_hash = get_password_hash(request.username)
+
+    if not password_hash:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password."
+        )
+
+    # Verify password
+    if not verify_password(request.password, password_hash):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password."
+        )
+
+    # Create authenticated session
+
+    # Retrieves the user's assigned role
+    user_role = get_user_role(request.username)
+
+    # Return sessions cookie to frontend
+
+    raise HTTPException(
+        status_code=501,
+        detail="Session creation is not implemented yet."
+    )
+
+# Receive a question from frontend
+@app.post("/api/query")
+def process_query(request: QueryRequest):
+
+    # Step 1: Generate SQL using the AI agent
+    sql_request = generate_sql(request.question)
+
+    # Step 2: Send SQL to the security proxy
+    # The proxy validates and executes approved queries
+    result = execute_safe_query(sql_request)
+
+    # Step 3: Stop if the query is not approved
+    if result.get("status") != "allowed":
+        return {
+            "status": "blocked",
+            "response": "Your request was not permitted."
+        }
+
+    # Step 4: Ask the AI to explain approved results
+    explanation = explain_results(
+        request.question,
+        result["columns"],
+        result["rows"]
+    )
+
+    # Step 5: Return everything to the frontend
+    return {
+        "status": "success",
+        "response": explanation,
+        "columns": result["columns"],
+        "rows": result["rows"]
+    }
+
+# Admin controls
+def new_user(username: str, role: str = "user"):
+
+    # Generate temporary password
+    password = generate_password()
+
+    # Hash the password
+    hashed_password = hash_password(password)
+
+    # Save account to database
+    add_user(username, hashed_password, role)
+
+    return {
+        "status": "success",
+        "response": f"User created successfully. First-time password is {password}"
+    }
+
+
+# TEMPORARY: Serve UI through FastAPI.
+# Keep this LAST so it does not intercept /api routes.
+app.mount(
+    "/",
+    StaticFiles(directory="./UI", html=True),
+    name="static"
+)
+
+
+# Only needed when running python main.py directly
+if __name__ == "__main__":
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=8000
+    )
+
+

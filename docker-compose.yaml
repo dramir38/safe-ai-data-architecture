@@ -1,5 +1,17 @@
 services:
 
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      - db
+      - ollama
+    stdin_open: true
+    tty: true
+    ports:
+      - "8000:8000"
+
                                                 # ___ MAIN DATABASE STACK ___
   db: # Main PGVector (Postgres with special libraries) database service
     image: pgvector/pgvector:0.8.6-pg18 #LOOK INTO THIS

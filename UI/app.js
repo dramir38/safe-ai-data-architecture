@@ -7,7 +7,7 @@ const newChatBtn = document.getElementById('newChatBtn');
 
 // Placeholder endpoint for the future backend/API integration.
 // When the agent API is ready, replace this with its route.
-const AGENT_API_URL = '';
+const BACKEND_API_URL = '/api/query';
 
 function addMessage(role, text) {
   let list = document.querySelector('.message-list');
@@ -39,17 +39,17 @@ async function sendMessage(text) {
   setLoading(true);
 
   try {
-    if (!AGENT_API_URL) {
+    if (!BACKEND_API_URL) {
       // UI-only draft: simulate an agent response until the API is connected.
       await new Promise(resolve => setTimeout(resolve, 700));
       addMessage('assistant', 'I received your request. The security layer will validate the generated data request before approved results are returned.');
       return;
     }
 
-    const response = await fetch(AGENT_API_URL, {
+    const response = await fetch(BACKEND_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text })
+      body: JSON.stringify({ question: text })
     });
 
     if (!response.ok) throw new Error(`Request failed: ${response.status}`);
