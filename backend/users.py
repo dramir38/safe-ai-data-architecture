@@ -12,7 +12,7 @@ def generate_password() -> str:
     )
 
 # allows a user to change their password
-def change_password(old_password: str, new_password: str) -> None:
+def change_password(username: str, old_password: str, new_password: str) -> None:
     raise NotImplementedError
 
 # checks if a username is in the database
@@ -38,4 +38,14 @@ def change_user_role(current_role: str, new_role: str) -> None:
 def add_user(username: str, hashed_password: str, user_role: str) -> None:
     # Check for duplicate usernames
     # Insert user information into db
+    raise NotImplementedError
+
+# allows an ADMIN to delete a user
+def delete_user(username: str) -> None:
+    # deletes a selected user
+    raise NotImplementedError
+
+# allows an ADMIN or MANAGER to view all users in the database
+def get_users() -> str:
+    # returns all users and their role
     raise NotImplementedError

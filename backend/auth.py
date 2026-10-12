@@ -5,6 +5,9 @@ from argon2.exceptions import VerifyMismatchError
 # initialize the hasher
 ph = PasswordHasher()
 
+def password_match(password: str, password2: str) -> bool:
+    return password == password2
+
 # returns hashed password
 def hash_password(password: str) -> str:
     return ph.hash(password)

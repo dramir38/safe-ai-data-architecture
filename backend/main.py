@@ -5,12 +5,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from users import generate_password, change_password, verify_user, get_password_hash, get_user_role, change_user_role, add_user
-from auth import hash_password, verify_password
+from auth import password_match, hash_password, verify_password
 
 app = FastAPI()
 
-
-# Define the information we expect from the UI
+# Define the information we expect from the frontend
 class QueryRequest(BaseModel):
     question: str
 
@@ -19,6 +18,22 @@ class LoginRequest(BaseModel):
     username: str
     password: str
 
+# Expected information to change self password from the frontend
+class ChangePasswordRequest(BaseModel):
+    old_password: str
+    new_password: str
+    confirm_password: str
+
+# ADMIN ONLY CONTROLS
+# Expected information to change role from the frontend
+class ChangeRoleRequest(BaseModel):
+    username: str
+    role: str
+
+# Expected information for a new user from the frontend
+class NewUserRequest(BaseModel):
+    username: str
+    role: str = "user"
 
 # Check that the backend is running
 @app.get("/api/health")
@@ -97,8 +112,30 @@ def process_query(request: QueryRequest):
         "rows": result["rows"]
     }
 
-# Admin controls
-def new_user(username: str, role: str = "user"):
+# Allow user to change their password
+@app.post("/api/change_password")
+def user_change_password(request: ChangePasswordRequest):
+
+    if not password_match(request.new_password, request.confirm_password):
+        raise HTTPException(status_code=400, detail="New passwords do not match.")
+
+    stored_hash = get_password_hash(username)
+
+    if not stored_hash or not verify_password(request.old_password, stored_hash):
+        raise HTTPException(status_code=401, detail="Invalid credentials.")
+
+    change_password(username, request.old_password, hash_password(request.new_password))
+
+    return {
+        "status": "success",
+        "response": "Password changed successfully."
+    }
+
+
+# ADMIN ONLY CONTROLS
+# Add user to database
+@app.post("/api/add_user")
+def admin_new_user(request: NewUserRequest):
 
     # Generate temporary password
     password = generate_password()
@@ -107,11 +144,20 @@ def new_user(username: str, role: str = "user"):
     hashed_password = hash_password(password)
 
     # Save account to database
-    add_user(username, hashed_password, role)
+    add_user(request.username, hashed_password, request.role)
 
     return {
         "status": "success",
         "response": f"User created successfully. First-time password is {password}"
+    }
+
+# Change user role
+@app.post("/api/change_user_role")
+def admin_change_user_role(request: ChangeRoleRequest):
+    change_user_role(request.username, request.role)
+    return {
+        "status": "success",
+        "response": f"User role changed successfully to {request.role}"
     }
 
 
@@ -131,5 +177,3 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=8000
     )
-
-
