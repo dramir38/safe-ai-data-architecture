@@ -17,9 +17,7 @@
         </div>
       </div>
 
-      <button class="new-chat" id="newChatBtn">
-        <span>＋</span> New chat
-      </button>
+      <button class="new-chat" id="newChatBtn"><span>＋</span> New chat</button>
 
       <div class="sidebar-section">
         <p class="section-label">Recent chats</p>
@@ -31,10 +29,7 @@
       <div class="sidebar-spacer"></div>
 
       <div class="system-card">
-        <div class="status-row">
-          <span class="status-dot"></span>
-          <strong>System protected</strong>
-        </div>
+        <div class="status-row"><span class="status-dot"></span><strong>System protected</strong></div>
         <p>AI requests pass through the security and control layer before data is returned.</p>
       </div>
 
@@ -50,9 +45,31 @@
           <span class="eyebrow">AI DATA ASSISTANT</span>
           <h1>Secure data chat</h1>
         </div>
+
         <div class="topbar-actions">
           <span class="connection"><span class="status-dot"></span> Agent online</span>
-          <button class="icon-button" title="More options">•••</button>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false" title="Switch to dark mode">☾ <span>Dark mode</span></button>
+
+          <div class="account-menu-wrap">
+            <button class="account-button" id="accountButton" aria-expanded="false" aria-controls="accountMenu">
+              <span class="avatar">OE</span>
+              <span class="account-summary">
+                <strong>Omari Edwards</strong>
+                <small>Analyst · Sandbox</small>
+              </span>
+              <span class="chevron">⌄</span>
+            </button>
+
+            <div class="account-menu" id="accountMenu" hidden>
+              <div class="account-menu-heading">SIGNED IN AS</div>
+              <strong>Omari Edwards</strong>
+              <span>Analyst account</span>
+              <div class="menu-divider"></div>
+              <div class="access-badge"><span>●</span> Sandbox access</div>
+              <div class="access-detail">Production database access is blocked.</div>
+              <button class="logout-button" id="logoutButton" type="button">Sign out</button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -63,18 +80,9 @@
           <p>Ask a question in plain language. The agent will generate a request, validate it through the security layer, and return only approved data.</p>
 
           <div class="suggestions">
-            <button class="suggestion" data-prompt="Show me the top 5 customers by total payment amount.">
-              <span>↗</span>
-              <div><strong>Top customers</strong><small>Find the highest-value customers</small></div>
-            </button>
-            <button class="suggestion" data-prompt="How many rentals were made in each month?">
-              <span>▥</span>
-              <div><strong>Rental activity</strong><small>Summarize rentals by month</small></div>
-            </button>
-            <button class="suggestion" data-prompt="Show me the number of films in each category.">
-              <span>◫</span>
-              <div><strong>Category breakdown</strong><small>Explore available categories</small></div>
-            </button>
+            <button class="suggestion" data-prompt="Show me the top 5 customers by total payment amount."><span>↗</span><div><strong>Top customers</strong><small>Find the highest-value customers</small></div></button>
+            <button class="suggestion" data-prompt="How many rentals were made in each month?"><span>▥</span><div><strong>Rental activity</strong><small>Summarize rentals by month</small></div></button>
+            <button class="suggestion" data-prompt="Show me the number of films in each category."><span>◫</span><div><strong>Category breakdown</strong><small>Explore available categories</small></div></button>
           </div>
         </div>
       </section>
@@ -83,10 +91,7 @@
         <form class="composer" id="chatForm">
           <textarea id="messageInput" rows="1" placeholder="Ask a question about your approved data..." aria-label="Message"></textarea>
           <div class="composer-footer">
-            <div class="composer-tools">
-              <button type="button" class="tool-button" title="Attach file">＋</button>
-              <span>Natural language</span>
-            </div>
+            <div class="composer-tools"><button type="button" class="tool-button" title="Attach file">＋</button><span>Natural language</span></div>
             <button type="submit" class="send-button" id="sendButton" aria-label="Send message">↑</button>
           </div>
         </form>
@@ -96,51 +101,31 @@
 
     <aside class="security-panel">
       <div class="panel-header">
-        <div>
-          <span class="eyebrow">SECURITY</span>
-          <h2>Request status</h2>
-        </div>
+        <div><span class="eyebrow">SECURITY</span><h2>Request status</h2></div>
         <span class="shield">✓</span>
       </div>
 
-      <div class="security-status">
-        <span class="status-dot"></span>
-        <div><strong>Protected session</strong><small>Least-privilege access enabled</small></div>
-      </div>
+      <div class="security-status"><span class="status-dot"></span><div><strong>Protected session</strong><small>Least-privilege access enabled</small></div></div>
 
       <div class="pipeline">
-        <div class="pipeline-step complete">
-          <span class="step-icon">✓</span>
-          <div><strong>Client request</strong><small>Your question is received</small></div>
-        </div>
+        <div class="pipeline-step complete"><span class="step-icon">✓</span><div><strong>Client request</strong><small>Your question is received</small></div></div>
         <div class="pipeline-line"></div>
-        <div class="pipeline-step">
-          <span class="step-icon">2</span>
-          <div><strong>AI agent</strong><small>Understands the request</small></div>
-        </div>
+        <div class="pipeline-step"><span class="step-icon">2</span><div><strong>AI agent</strong><small>Understands the request</small></div></div>
         <div class="pipeline-line"></div>
-        <div class="pipeline-step">
-          <span class="step-icon">3</span>
-          <div><strong>Security layer</strong><small>Validates and limits access</small></div>
-        </div>
+        <div class="pipeline-step"><span class="step-icon">3</span><div><strong>Security layer</strong><small>Validates and limits access</small></div></div>
         <div class="pipeline-line"></div>
-        <div class="pipeline-step">
-          <span class="step-icon">4</span>
-          <div><strong>Approved data</strong><small>Returns filtered results</small></div>
-        </div>
+        <div class="pipeline-step"><span class="step-icon">4</span><div><strong>Approved data</strong><small>Returns filtered results</small></div></div>
       </div>
 
       <div class="access-card">
         <div class="access-title"><span>▣</span> Current data access</div>
+        <div class="access-row"><span>Account level</span><strong>Analyst</strong></div>
         <div class="access-row"><span>Environment</span><strong>Sandbox</strong></div>
         <div class="access-row"><span>Database</span><strong>Pagila replica</strong></div>
         <div class="access-row"><span>Direct production</span><strong class="blocked">Blocked</strong></div>
       </div>
 
-      <div class="notice">
-        <strong>Why this matters</strong>
-        <p>The agent does not receive direct access to the protected production database.</p>
-      </div>
+      <div class="notice"><strong>Why this matters</strong><p>The agent does not receive direct access to the protected production database.</p></div>
     </aside>
   </div>
 

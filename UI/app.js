@@ -1,18 +1,66 @@
+const storedSession = sessionStorage.getItem('safeAiSession') || localStorage.getItem('safeAiSession');
+let signedInSession = null;
+try { signedInSession = storedSession ? JSON.parse(storedSession) : null; } catch (_) { signedInSession = null; }
+if (!signedInSession || signedInSession.authenticated !== true) {
+  window.location.replace('login.html');
+  throw new Error('Authentication required: redirecting to Safe AI login.');
+}
+
+
+// Light/dark appearance toggle. Preference is saved locally in this browser.
+const themeToggle = document.getElementById('themeToggle');
+// Start in the screenshot's light layout on first use; preserve the user's choice afterward.
+// Versioned key avoids an older prototype's dark preference overriding this updated default.
+const THEME_STORAGE_KEY = 'safeAiThemeV2';
+const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  document.body.classList.toggle('dark-theme', isDark);
+  if (themeToggle) {
+    themeToggle.setAttribute('aria-pressed', String(isDark));
+    themeToggle.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+    themeToggle.innerHTML = isDark ? '☀ <span>Light mode</span>' : '☾ <span>Dark mode</span>';
+  }
+}
+applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+themeToggle?.addEventListener('click', () => {
+  const nextTheme = document.body.classList.contains('dark-theme') ? 'light' : 'dark';
+  localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+  applyTheme(nextTheme);
+});
+
 const conversation = document.getElementById('conversation');
-const welcomeState = document.getElementById('welcomeState');
 const form = document.getElementById('chatForm');
 const input = document.getElementById('messageInput');
 const sendButton = document.getElementById('sendButton');
 const newChatBtn = document.getElementById('newChatBtn');
+const accountButton = document.getElementById('accountButton');
+const accountMenu = document.getElementById('accountMenu');
 
-// Placeholder endpoint for the future backend/API integration.
-// When the agent API is ready, replace this with its route.
-const BACKEND_API_URL = '/api/query';
+// Keep this empty for the UI-only prototype. Once the backend has a route,
+// set this to that endpoint and the same payload below can be POSTed to it.
+const AGENT_API_URL = '';
+
+// Session/access context is deliberately kept in one place so it can later
+// come from the authenticated user/session instead of hard-coded demo data.
+const sessionContext = {
+  account: signedInSession.account || 'Safe AI User',
+  role: signedInSession.role || 'Analyst',
+  environment: signedInSession.environment || 'Sandbox',
+  database: signedInSession.database || 'Pagila replica',
+  productionAccess: signedInSession.productionAccess === true
+};
+
+// Reflect the active prototype account in the top-right account menu.
+document.querySelectorAll('.account-summary strong').forEach(node => node.textContent = sessionContext.account);
+document.querySelectorAll('.account-summary small').forEach(node => node.textContent = `${sessionContext.role} · ${sessionContext.environment}`);
+document.querySelectorAll('#accountMenu > strong').forEach(node => node.textContent = sessionContext.account);
+document.querySelectorAll('#accountMenu > span:not(.access-badge)').forEach(node => node.textContent = `${sessionContext.role} account`);
 
 function addMessage(role, text) {
   let list = document.querySelector('.message-list');
   if (!list) {
-    welcomeState?.remove();
+    document.getElementById('welcomeState')?.remove();
     list = document.createElement('div');
     list.className = 'message-list';
     conversation.appendChild(list);
@@ -28,6 +76,21 @@ function addMessage(role, text) {
   conversation.scrollTop = conversation.scrollHeight;
 }
 
+function buildAgentPayload(text) {
+  return {
+    message: text,
+    session: {
+      account: sessionContext.account,
+      role: sessionContext.role,
+      environment: sessionContext.environment,
+      database: sessionContext.database,
+      productionAccess: sessionContext.productionAccess
+    },
+    timestamp: new Date().toISOString(),
+    source: 'safe-ai-web-ui'
+  };
+}
+
 function setLoading(loading) {
   sendButton.disabled = loading;
   input.disabled = loading;
@@ -35,21 +98,31 @@ function setLoading(loading) {
 }
 
 async function sendMessage(text) {
+  // This is the handoff point for the UI -> backend architecture.
+  // Every chat message is captured here before any backend request is made.
+  const payload = buildAgentPayload(text);
+  console.groupCollapsed('[Safe AI UI] Chat request captured');
+  console.log('Message:', payload.message);
+  console.log('Session:', payload.session);
+  console.log('Payload ready for backend:', payload);
+  console.groupEnd();
+
   addMessage('user', text);
   setLoading(true);
 
   try {
-    if (!BACKEND_API_URL) {
-      // UI-only draft: simulate an agent response until the API is connected.
-      await new Promise(resolve => setTimeout(resolve, 700));
+    if (!AGENT_API_URL) {
+      // UI-only draft: prove that the message reaches the UI logic while the
+      // real agent API is still being wired up.
+      await new Promise(resolve => setTimeout(resolve, 650));
       addMessage('assistant', 'I received your request. The security layer will validate the generated data request before approved results are returned.');
       return;
     }
 
-    const response = await fetch(BACKEND_API_URL, {
+    const response = await fetch(AGENT_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question: text })
+      body: JSON.stringify(payload)
     });
 
     if (!response.ok) throw new Error(`Request failed: ${response.status}`);
@@ -57,7 +130,7 @@ async function sendMessage(text) {
     addMessage('assistant', data.response ?? data.message ?? 'The agent returned no response.');
   } catch (error) {
     addMessage('assistant', 'The request could not be completed. Please check that the agent service is running and try again.');
-    console.error(error);
+    console.error('[Safe AI UI] Backend request failed:', error);
   } finally {
     setLoading(false);
   }
@@ -72,27 +145,22 @@ form.addEventListener('submit', event => {
   sendMessage(text);
 });
 
-// Enter sends the message; Shift + Enter adds a new line
-input.addEventListener('keydown', event => {
-  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-    event.preventDefault();
-    form.requestSubmit();
-  }
-});
-
 input.addEventListener('input', () => {
   input.style.height = 'auto';
   input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
 });
 
-document.querySelectorAll('.suggestion').forEach(button => {
-  button.addEventListener('click', () => {
-    const prompt = button.dataset.prompt;
-    input.value = prompt;
-    input.focus();
-    input.dispatchEvent(new Event('input'));
+function bindSuggestionButtons() {
+  document.querySelectorAll('.suggestion').forEach(button => {
+    button.addEventListener('click', () => {
+      input.value = button.dataset.prompt;
+      input.focus();
+      input.dispatchEvent(new Event('input'));
+    });
   });
-});
+}
+
+bindSuggestionButtons();
 
 newChatBtn.addEventListener('click', () => {
   conversation.innerHTML = `
@@ -106,12 +174,28 @@ newChatBtn.addEventListener('click', () => {
         <button class="suggestion" data-prompt="Show me the number of films in each category."><span>◫</span><div><strong>Category breakdown</strong><small>Explore available categories</small></div></button>
       </div>
     </div>`;
+  bindSuggestionButtons();
+  input.focus();
+});
 
-  document.querySelectorAll('.suggestion').forEach(button => {
-    button.addEventListener('click', () => {
-      input.value = button.dataset.prompt;
-      input.focus();
-      input.dispatchEvent(new Event('input'));
-    });
-  });
+accountButton.addEventListener('click', () => {
+  const isOpen = accountButton.getAttribute('aria-expanded') === 'true';
+  accountButton.setAttribute('aria-expanded', String(!isOpen));
+  accountMenu.hidden = isOpen;
+});
+
+document.addEventListener('click', event => {
+  if (!event.target.closest('.account-menu-wrap')) {
+    accountButton.setAttribute('aria-expanded', 'false');
+    accountMenu.hidden = true;
+  }
+});
+
+console.info('[Safe AI UI] Ready. Chat messages will be captured by sendMessage() and logged to the console.');
+
+const logoutButton = document.getElementById('logoutButton');
+logoutButton?.addEventListener('click', () => {
+  sessionStorage.removeItem('safeAiSession');
+  localStorage.removeItem('safeAiSession');
+  window.location.replace('login.html');
 });
