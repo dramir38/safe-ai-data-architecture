@@ -1,8 +1,9 @@
 from dataclasses import dataclass, field
-
+from sqlglot.optimizer.scope import Scope
 from sqlglot import parse
 from sqlglot import expressions as exp
 from sqlglot.errors import ParseError
+from sqlglot.optimizer.scope import traverse_scope
 
 
 @dataclass
@@ -80,6 +81,39 @@ class SQLValidator:
                 "rental_id",
                 "amount",
                 "payment_date"
+            }
+        }
+
+        self.schema_columns = {
+            "actor": {
+                "actor_id", "first_name", "last_name", "last_update"
+            },
+            "category": {
+                "category_id", "name", "last_update"
+            },
+            "film": {
+                "film_id", "title", "description", "release_year",
+                "language_id", "original_language_id",
+                "rental_duration", "rental_rate", "length",
+                "replacement_cost", "rating", "last_update",
+                "special_features", "fulltext", "length_hours"
+            },
+            "film_actor": {
+                "actor_id", "film_id", "last_update"
+            },
+            "film_category": {
+                "film_id", "category_id", "last_update"
+            },
+            "inventory": {
+                "inventory_id", "film_id", "store_id", "last_update"
+            },
+            "payment": {
+                "payment_id", "customer_id", "staff_id",
+                "rental_id", "amount", "payment_date", "uuid"
+            },
+            "rental": {
+                "rental_id", "rental_date", "inventory_id",
+                "customer_id", "return_date"
             }
         }
 
@@ -415,6 +449,12 @@ class SQLValidator:
 
         for function in query.find_all(exp.Func):
 
+            # EXISTS is a SQL predicate, not a user-callable
+            # function. Its subquery is validated separately
+            # by the other security checks.
+            if isinstance(function, exp.Exists):
+                continue
+
             if isinstance(function, exp.Anonymous):
                 function_name = function.name.lower()
             else:
@@ -474,6 +514,238 @@ class SQLValidator:
             )
 
         return None
+
+    def _validate_columns_by_scope(self, query):
+
+        scopes = traverse_scope(query)
+
+        if scopes is None:
+            return ValidationResult(
+                False,
+                "Unable to analyze SQL query scopes."
+            )
+
+        for scope in scopes:
+
+            for column in scope.columns:
+
+                column_name = column.name
+                table_reference = column.table
+
+                if table_reference in scope.sources:
+
+                    source = scope.sources[table_reference]
+
+                    if isinstance(source, Scope):
+                        output_columns = self._get_source_output_columns(source)
+
+                        if column_name not in output_columns:
+                            return ValidationResult(
+                                False,
+                                f"Column '{column_name}' is not exposed "
+                                f"by source '{table_reference}'."
+                            )
+
+                        continue
+
+                    if isinstance(source, exp.Table):
+                        table_name = source.name
+
+                    else:
+                        return ValidationResult(
+                            False,
+                            f"Unsupported source type for '{table_reference}'."
+                        )
+
+                elif not table_reference:
+                    result = self._resolve_unqualified_column(scope, column_name)
+
+                    if result is not None:
+                        return result
+
+                    continue
+
+                else:
+                    if table_reference:
+                        # Check whether the alias belongs to an outer query scope.
+                        parent_scope = scope.parent
+                        found_in_parent = False
+
+                        while parent_scope is not None:
+                            if table_reference in parent_scope.sources:
+                                found_in_parent = True
+                                break
+
+                            parent_scope = parent_scope.parent
+
+                        if found_in_parent:
+                            source = parent_scope.sources[table_reference]
+
+                            if isinstance(source, Scope):
+                                if column_name not in self._get_source_output_columns(source):
+                                    return ValidationResult(
+                                        False,
+                                        f"Column '{column_name}' is not exposed "
+                                        f"by outer source '{table_reference}'."
+                                    )
+
+                            elif isinstance(source, exp.Table):
+                                table_name = source.name
+
+                                if table_name not in self.allowed_tables:
+                                    return ValidationResult(
+                                        False,
+                                        f"Table '{table_name}' is not allowed."
+                                    )
+
+                                if column_name not in self.allowed_columns[table_name]:
+                                    return ValidationResult(
+                                        False,
+                                        f"Column '{column_name}' is not allowed "
+                                        f"on table '{table_name}'."
+                                    )
+
+                            else:
+                                return ValidationResult(
+                                    False,
+                                    "Unsupported outer query source."
+                                )
+
+                            continue
+
+                        return ValidationResult(
+                            False,
+                            f"Undefined table alias '{table_reference}'."
+                        )
+
+                if table_name not in self.allowed_tables:
+                    return ValidationResult(
+                        False,
+                        f"Table '{table_name}' is not allowed."
+                    )
+
+                if column_name not in self.allowed_columns[table_name]:
+                    return ValidationResult(
+                        False,
+                        f"Column '{column_name}' is not allowed "
+                        f"on table '{table_name}'.",
+                        tables=[table_name]
+                    )
+
+        return None
+
+    def _get_source_output_columns(self, source: Scope) -> set[str]:
+        """
+        Return the column names exposed by a CTE or derived table.
+        Explicit CTE column lists override SELECT output names.
+        """
+        query_expression = source.expression
+
+        # Set operations expose column names from their left query.
+        while isinstance(query_expression, exp.SetOperation):
+            query_expression = query_expression.left
+
+        output_columns = {
+            expression.alias_or_name
+            for expression in query_expression.expressions
+        }
+
+        cte = source.expression.parent
+
+        if isinstance(cte, exp.CTE):
+            cte_alias = cte.args.get("alias")
+
+            if cte_alias is not None:
+                declared_columns = cte_alias.args.get("columns") or []
+
+                if declared_columns:
+                    output_columns = {
+                        column.name
+                        for column in declared_columns
+                    }
+
+        return output_columns
+
+    def _validate_set_operations(self, query):
+        for operation in query.find_all(exp.SetOperation):
+            left = operation.left
+            right = operation.right
+
+            # Follow nested set operations to their SELECT branches.
+            while isinstance(left, exp.SetOperation):
+                left = left.left
+
+            while isinstance(right, exp.SetOperation):
+                right = right.left
+
+            if not isinstance(left, exp.Select) or not isinstance(right, exp.Select):
+                return ValidationResult(
+                    False,
+                    "Unsupported set operation structure."
+                )
+
+            if len(left.expressions) != len(right.expressions):
+                return ValidationResult(
+                    False,
+                    "Set operation branches must return "
+                    "the same number of columns."
+                )
+
+        return None
+
+    def _source_exposes_column(self, source, column_name):
+        if isinstance(source, Scope):
+            return column_name in self._get_source_output_columns(source)
+
+        if isinstance(source, exp.Table):
+            table_name = source.name
+            return column_name in self.allowed_columns.get(table_name, set())
+
+        return False
+
+    def _source_contains_column(self, source, column_name):
+        if isinstance(source, Scope):
+            return column_name in self._get_source_output_columns(source)
+
+        if isinstance(source, exp.Table):
+            table_name = source.name
+            return column_name in self.schema_columns.get(table_name, set())
+
+        return False
+
+    def _resolve_unqualified_column(self, scope, column_name):
+        current_scope = scope
+
+        while current_scope is not None:
+            matching_sources = []
+
+            for source in current_scope.sources.values():
+                if self._source_contains_column(source, column_name):
+                    matching_sources.append(source)
+
+            if len(matching_sources) > 1:
+                return ValidationResult(
+                    False,
+                    f"Ambiguous column '{column_name}'."
+                )
+
+            if len(matching_sources) == 1:
+                source = matching_sources[0]
+
+                if self._source_exposes_column(source, column_name):
+                    return None
+
+                return ValidationResult(
+                    False,
+                    f"Column '{column_name}' is not allowed."
+                )
+
+            current_scope = current_scope.parent
+
+        return ValidationResult(
+            False,
+            f"Column '{column_name}' could not be resolved."
+        )
 
     def validate(self, sql: str) -> ValidationResult:
 
