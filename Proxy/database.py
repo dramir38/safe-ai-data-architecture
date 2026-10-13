@@ -1,0 +1,36 @@
+import os
+import psycopg
+
+
+class DatabaseExecutor:
+    def __init__(self):
+        self.database_url = os.getenv("DATABASE_URL")
+
+        if not self.database_url:
+            raise ValueError("DATABASE_URL environment variable is not set")
+
+    def connect(self):
+        return psycopg.connect(self.database_url)
+
+    def execute_query(self, sql, max_rows=100):
+        if not isinstance(max_rows, int) or isinstance(max_rows, bool) or not 1 <= max_rows <= 1000:
+            raise ValueError("max_rows must be an integer between 1 and 1000")
+
+        with self.connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SET TRANSACTION READ ONLY")
+                cursor.execute("SET LOCAL statement_timeout = '5s'")
+                cursor.execute(sql)
+
+                rows = cursor.fetchmany(max_rows + 1)
+                truncated = len(rows) > max_rows
+
+                if truncated:
+                    rows = rows[:max_rows]
+
+                return {
+                    "rows": rows,
+                    "row_count": len(rows),
+                    "truncated": truncated
+                }
+

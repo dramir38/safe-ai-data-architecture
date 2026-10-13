@@ -230,6 +230,70 @@ class SQLValidator:
 
         return None
 
+    def _validate_physical_columns_by_scope(self, query):
+
+        for select in query.find_all(exp.Select):
+
+            # Collect physical tables used directly by this SELECT.
+            local_tables = {}
+
+            from_clause = select.args.get("from_")
+
+            sources = []
+
+            if from_clause:
+                sources.append(from_clause.this)
+
+            for join in select.args.get("joins") or []:
+                sources.append(join.this)
+
+            for source in sources:
+
+                if not isinstance(source, exp.Table):
+                    continue
+
+                table_name = source.name
+
+                # CTE references are handled separately.
+                if table_name not in self.allowed_tables:
+                    continue
+
+                alias = source.alias or table_name
+                local_tables[alias] = table_name
+
+            # Validate columns belonging directly to this SELECT.
+            for column in select.find_all(exp.Column):
+
+                if column.find_ancestor(exp.Select) is not select:
+                    continue
+
+                column_name = column.name
+                table_reference = column.table
+
+                if table_reference:
+                    table_name = local_tables.get(table_reference)
+
+                    # Other references require separate scope resolution.
+                    if table_name is None:
+                        continue
+
+                elif len(local_tables) == 1:
+                    table_name = next(iter(local_tables.values()))
+
+                else:
+                    # Multiple sources require more detailed resolution.
+                    continue
+
+                if column_name not in self.allowed_columns[table_name]:
+                    return ValidationResult(
+                        False,
+                        f"Column '{column_name}' is not allowed "
+                        f"on table '{table_name}'.",
+                        tables=[table_name]
+                    )
+
+        return None
+
     def _validate_columns(
             self,
             query,
@@ -351,7 +415,10 @@ class SQLValidator:
 
         for function in query.find_all(exp.Func):
 
-            function_name = function.sql_name().lower()
+            if isinstance(function, exp.Anonymous):
+                function_name = function.name.lower()
+            else:
+                function_name = function.sql_name().lower()
 
             if function_name not in self.allowed_functions:
                 return ValidationResult(
@@ -455,6 +522,35 @@ class SQLValidator:
                 "Only SELECT queries are allowed."
             )
 
+        # Reject data-modifying operations nested inside queries.
+        forbidden_operations = (
+            exp.Insert,
+            exp.Update,
+            exp.Delete,
+            exp.Create,
+            exp.Drop,
+            exp.Alter,
+            exp.Merge,
+            exp.Command
+        )
+
+        for operation in query.walk():
+            if isinstance(operation, forbidden_operations):
+                return ValidationResult(
+                    False,
+                    "Data-modifying or administrative SQL "
+                    "operations are not allowed."
+                )
+
+        # Reject row-locking clauses such as FOR UPDATE
+        # and FOR SHARE, including nested queries.
+        for operation in query.walk():
+            if isinstance(operation, exp.Lock):
+                return ValidationResult(
+                    False,
+                    "SQL locking clauses are not allowed."
+                )
+
         # ------------------------------------------
         # 5. Discover query structure
         # ------------------------------------------
@@ -504,6 +600,13 @@ class SQLValidator:
         # 8. Column security
         # ------------------------------------------
 
+        # Check physical table columns within each SELECT scope.
+        result = self._validate_physical_columns_by_scope(query)
+
+        if result:
+            return result
+
+        # Existing column validation.
         result = self._validate_columns(
             query,
             referenced_tables,

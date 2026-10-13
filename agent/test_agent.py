@@ -1,94 +1,117 @@
-import sys
+import os
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 from langchain_ollama import OllamaLLM
 from langchain_core.prompts import ChatPromptTemplate
 
+# Initialize the FastAPI app for the AI Agent microservice
+app = FastAPI(title="AI Agent Service")
 
-# THESE WILL BE DELETED AND LOGIC WILL ONLY HAPPEN IN THE PROXY
-from sql_validator import SQLValidator
-validator = SQLValidator()
-
-# 1. Connect LangChain to your local Ollama model
-import os
+# ---------------------------------------------------------------------------
+# 1. LLM CONFIGURATION & CONNECTION
+# ---------------------------------------------------------------------------
+# Connects LangChain to your local Ollama instance using the environment variable
+# or falls back to localhost if not specified.
 ollama_host = os.getenv("OLLAMA_HOST", "http://localhost:11434")
 llm = OllamaLLM(model="qwen2.5-coder:1.5b", base_url=ollama_host)
 
-# 2. Define prompt instructions for SQL generation
-prompt = ChatPromptTemplate.from_messages([
+
+# ---------------------------------------------------------------------------
+# 2. SQL GENERATION SETUP
+# ---------------------------------------------------------------------------
+# Define system instructions telling the LLM to output pure PostgreSQL query code.
+sql_prompt = ChatPromptTemplate.from_messages([
     ("system", "You are an expert SQL assistant. Convert the user's request into a valid PostgreSQL query. Return ONLY the raw SQL code without formatting or markdown."),
     ("user", "{question}")
 ])
-
-# 3. Create the execution chain
-chain = prompt | llm
+sql_chain = sql_prompt | llm
 
 
-# THIS NEEDS TO BE A FUNCTION THAT CAN BE CALLED IN THE AI.PY FILE AND RETURNS GENERATED SQL AT THE END OF THE FUNCTION
+def generate_sql(question: str) -> str:
+    """
+    Takes a natural language question from the user, invokes the LLM chain,
+    cleans any markdown code fences, and returns raw executable PostgreSQL.
+    """
+    response = sql_chain.invoke({"question": question}).strip()
+
+    # Strip Markdown code blocks if the model includes them (e.g., ```sql ... ```)
+    generated_sql = response
+    if generated_sql.startswith("```"):
+        lines = generated_sql.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        generated_sql = "\n".join(lines).strip()
+
+    return generated_sql
 
 
-def main():
-    print("=" * 60)
-    print("Phase 1: Local Text-to-SQL with Security Validation (Interactive Test Shell)")
-    print("Type your request below. Type 'exit' or 'quit' to stop.")
-    print("=" * 60 + "\n")
+# ---------------------------------------------------------------------------
+# 3. RESULT EXPLANATION SETUP
+# ---------------------------------------------------------------------------
+def explain_results(question: str, columns: list, rows: list) -> str:
+    """
+    Takes the original user question and the approved database results (columns & rows),
+    then uses the LLM to write a friendly natural-language explanation.
+    """
+    explanation_prompt = ChatPromptTemplate.from_messages([
+        ("system", "You are a helpful data assistant. Given the user's original question, the resulting database columns, and rows, provide a clear and concise natural language answer."),
+        ("user", "Question: {question}\n\nColumns: {columns}\n\nRows: {rows}")
+    ])
+    explanation_chain = explanation_prompt | llm
 
-    while True:
-        try:
-            user_question = input("\nEnter prompt > ").strip()
+    explanation = explanation_chain.invoke({
+        "question": question,
+        "columns": str(columns),
+        "rows": str(rows)
+    }).strip()
 
-            if not user_question:
-                continue
+    return explanation
 
-            if user_question.lower() in ["exit", "quit"]:
-                print("Exiting interactive test shell.")
-                sys.exit(0)
 
-            print(f"\nProcessing request: '{user_question}'")
-            print("Generating SQL Query...\n")
+# ---------------------------------------------------------------------------
+# 4. PYDANTIC REQUEST SCHEMAS (Data Validation for API Endpoints)
+# ---------------------------------------------------------------------------
+class SQLRequest(BaseModel):
+    question: str
 
-            response = chain.invoke({"question": user_question}).strip()
+class ExplainRequest(BaseModel):
+    question: str
+    columns: list
+    rows: list
 
-            # Remove Markdown code fences if the model ignores instructions
-            generated_sql = response
 
-            if generated_sql.startswith("```"):
-                lines = generated_sql.splitlines()
+# ---------------------------------------------------------------------------
+# 5. FASTAPI ENDPOINTS (Exposed to the Backend Container)
+# ---------------------------------------------------------------------------
+@app.post("/generate-sql")
+def api_generate_sql(request: SQLRequest):
+    """
+    Endpoint called by backend/ai.py to translate a natural language query into SQL.
+    """
+    try:
+        sql = generate_sql(request.question)
+        return {"sql": sql}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
-                if lines and lines[0].startswith("```"):
-                    lines = lines[1:]
+@app.post("/explain-results")
+def api_explain_results(request: ExplainRequest):
+    """
+    Endpoint called by backend/ai.py to translate raw SQL results into a plain text answer.
+    """
+    try:
+        explanation = explain_results(request.question, request.columns, request.rows)
+        return {"explanation": explanation}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
-                if lines and lines[-1].strip() == "```":
-                    lines = lines[:-1]
 
-                generated_sql = "\n".join(lines).strip()
-
-            print("--- Generated SQL ---")
-            print(generated_sql)
-            print("---------------------")
-
-            # Send generated SQL through security controls THIS CAN BE MOVED TO MAIN BACKEND LOGIC
-            validation = validator.validate(generated_sql)
-
-            print("\n--- Security Validation ---")
-
-            if validation.allowed:
-                print("ALLOWED")
-            else:
-                print("BLOCKED")
-
-            print("Reason:", validation.reason)
-
-            if validation.tables:
-                print("Tables:", validation.tables)
-
-            if validation.columns:
-                print("Columns:", validation.columns)
-
-            print("---------------------------")
-
-        except KeyboardInterrupt:
-            print("\nExiting interactive test shell.")
-            sys.exit(0)
-
+# ---------------------------------------------------------------------------
+# 6. SERVER STARTUP BLOCK
+# ---------------------------------------------------------------------------
 if __name__ == "__main__":
-    main()
-    
+    import uvicorn
+    # Runs the AI agent service locally on port 8000
+    uvicorn.run(app, host="127.0.0.1", port=8000)

@@ -5,12 +5,29 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     depends_on:
-      - db
-      - ollama
+      - agent
+    environment:
+      AI_AGENT_URL: http://agent:8000
     stdin_open: true
     tty: true
     ports:
       - "8000:8000" # Change this port number, another service is already using it
+    networks:
+      - main-net
+
+  agent: # Agent Python script service
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      REPLICA_db: postgres://postgres:secretpassword@db:5432/Replica
+    depends_on:
+      - ollama
+    stdin_open: true
+    tty: true
+    ports:
+      "8000:8000"
     networks:
       - main-net
 
@@ -81,8 +98,6 @@ services:
     tty: true
     ports:
       - "8000:8000"
-    networks:
-      - main-net
 
 
 

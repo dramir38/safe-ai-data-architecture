@@ -72,6 +72,14 @@ form.addEventListener('submit', event => {
   sendMessage(text);
 });
 
+// Enter sends the message; Shift + Enter adds a new line
+input.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+
 input.addEventListener('input', () => {
   input.style.height = 'auto';
   input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
