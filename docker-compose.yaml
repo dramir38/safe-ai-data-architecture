@@ -1,16 +1,30 @@
 services:
 
+
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
     depends_on:
-      - db
-      - ollama
+      - agent
+    environment:
+      AI_AGENT_URL: http://agent:8000
     stdin_open: true
     tty: true
     ports:
       - "8000:8000"
+
+  agent:
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      - ollama
+    stdin_open: true
+    tty: true
+
 
                                                 # ___ MAIN DATABASE STACK ___
   db: # Main PGVector (Postgres with special libraries) database service
@@ -48,20 +62,6 @@ services:
       OLLAMA_HOST: "ollama:11434"
     entrypoint: [ "ollama", "pull", "qwen2.5-coder:1.5b" ]
 
-  agent: # Agent Python script service
-    build:
-      context: .
-      dockerfile: agent/Dockerfile
-    environment:
-      DATABASE_URL: postgres://postgres:secretpassword@db:5432/pagila
-      OLLAMA_HOST: http://ollama:11434
-    depends_on:
-      - db
-      - ollama
-    stdin_open: true
-    tty: true
-    ports:
-      - "8000:8000"
 
 
 

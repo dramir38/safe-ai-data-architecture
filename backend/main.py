@@ -6,6 +6,8 @@ from pydantic import BaseModel
 
 from users import generate_password, change_password, verify_user, get_password_hash, get_user_role, change_user_role, add_user
 from auth import password_match, hash_password, verify_password
+from ai import generate_sql, explain_results
+from security import validate_and_execute_sql
 
 app = FastAPI()
 
@@ -88,7 +90,7 @@ def process_query(request: QueryRequest):
 
     # Step 2: Send SQL to the security proxy
     # The proxy validates and executes approved queries
-    result = execute_safe_query(sql_request)
+    result = validate_and_execute_sql(sql_request)
 
     # Step 3: Stop if the query is not approved
     if result.get("status") != "allowed":
