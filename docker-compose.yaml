@@ -10,11 +10,13 @@ services:
     stdin_open: true
     tty: true
     ports:
-      - "8000:8000"
+      - "8000:8000" # Change this port number, another service is already using it
+    networks:
+      - main-net
 
                                                 # ___ MAIN DATABASE STACK ___
   db: # Main PGVector (Postgres with special libraries) database service
-    image: pgvector/pgvector:0.8.6-pg18 #LOOK INTO THIS
+    image: pgvector/pgvector:0.8.6-pg18
     environment:
       POSTGRES_DB: pagila
       POSTGRES_USER: postgres
@@ -24,6 +26,21 @@ services:
       - db-data:/var/lib/postgresql
     ports:
       - "5432:5432"
+    networks:
+      - db-isolated-net
+
+  db_REPLICA: # Main PGVector (Postgres with special libraries) database service
+    image: pgvector/pgvector:0.8.6-pg18
+    environment:
+      POSTGRES_DB: Replica
+      POSTGRES_USER: Replica_User
+      POSTGRES_PASSWORD: secretpassword
+    volumes:
+      - db-replica-data:/var/lib/postgresql
+    ports:
+      - "8001:5432"
+    networks:
+      - main-net
 
                                                   # ___ MAIN AI STACK ___
   ollama: # Ollama AI wrapper service
@@ -38,6 +55,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - main-net
 
   ollama-pull: # Qwen 2.5 AI Model installer service
     image: ollama/ollama:latest
@@ -62,9 +81,15 @@ services:
     tty: true
     ports:
       - "8000:8000"
+    networks:
+      - main-net
 
 
 
 volumes:
   db-data:
   ollama-data:
+
+networks:
+  main-net:
+  db-isolated-net:
