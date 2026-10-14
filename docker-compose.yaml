@@ -21,7 +21,7 @@ services:
       dockerfile: agent/Dockerfile
     environment:
       OLLAMA_HOST: http://ollama:11434
-      REPLICA_db: postgres://postgres:secretpassword@db:5432/Replica
+      REPLICA_db: postgres://Replica_User:secretpassword@db:5432/Replica
     depends_on:
       - ollama
     stdin_open: true
