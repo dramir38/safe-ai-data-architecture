@@ -11,7 +11,7 @@ services:
     stdin_open: true
     tty: true
     ports:
-      - "8000:8000" # Change this port number, another service is already using it
+      - "8002:8002"
     networks:
       - main-net
 
@@ -89,6 +89,7 @@ services:
 
 volumes:
   db-data:
+  db-replica-data:
   ollama-data:
 
 networks:
