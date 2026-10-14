@@ -78,6 +78,8 @@ function addMessage(role, text) {
 
 function buildAgentPayload(text) {
   return {
+    question: text
+    /* We will hold off everything else until after session management
     message: text,
     session: {
       account: sessionContext.account,
@@ -87,7 +89,7 @@ function buildAgentPayload(text) {
       productionAccess: sessionContext.productionAccess
     },
     timestamp: new Date().toISOString(),
-    source: 'safe-ai-web-ui'
+    source: 'safe-ai-web-ui'*/
   };
 }
 
