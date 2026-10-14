@@ -7,12 +7,12 @@ from auth import hash_password, verify_password
 
 # Temporary user storage until SQLite integration
 TEST_USERS = {
-    "test": {
-        "password_hash": hash_password("TestPassword123!"),
+    "user": {
+        "password_hash": hash_password("UserTest"),
         "role": "user"
     },
     "admin": {
-        "password_hash": hash_password("AdminPassword123!"),
+        "password_hash": hash_password("AdminTest"),
         "role": "admin"
     }
 }

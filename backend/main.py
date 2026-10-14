@@ -1,6 +1,6 @@
 # API endpoints, request validation, orchestration, responses
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -8,6 +8,7 @@ from users import generate_password, change_password, verify_user, get_password_
 from auth import password_match, hash_password, verify_password
 from ai import generate_sql, explain_results
 from security import validate_and_execute_sql
+from sessions import create_session, get_session, revoke_session, cleanup_expired_sessions
 
 app = FastAPI()
 
@@ -44,7 +45,7 @@ def health():
 
 # Receive login credentials from frontend
 @app.post("/api/login")
-def login(request: LoginRequest):
+def login(request: LoginRequest, response: Response):
 
     # Check whether username exists
     if not verify_user(request.username):
@@ -70,16 +71,26 @@ def login(request: LoginRequest):
         )
 
     # Create authenticated session
+    token = create_session(request.username)
 
     # Retrieves the user's assigned role
     user_role = get_user_role(request.username)
 
     # Return sessions cookie to frontend
+    response.set_cookie(
+        key="session",
+        value=token,
+        httponly=True,
+        secure=False,
+        samesite="Lax",
+        max_age=1800
+    )
 
-    #raise HTTPException(
-        #status_code=501,
-        #detail="Session creation is not implemented yet."
-    #)
+    return {
+        "authenticated": True,
+        "username": request.username,
+        "role": user_role
+    }
 
 # Receive a question from frontend
 @app.post("/api/query")
@@ -126,7 +137,7 @@ def user_change_password(request: ChangePasswordRequest):
     if not stored_hash or not verify_password(request.old_password, stored_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials.")
 
-    change_password(username, request.old_password, hash_password(request.new_password))
+    change_password(request.username, request.old_password, hash_password(request.new_password))
 
     return {
         "status": "success",
