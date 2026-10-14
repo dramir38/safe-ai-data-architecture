@@ -39,7 +39,7 @@ const accountMenu = document.getElementById('accountMenu');
 
 // Keep this empty for the UI-only prototype. Once the backend has a route,
 // set this to that endpoint and the same payload below can be POSTed to it.
-const AGENT_API_URL = '';
+const AGENT_API_URL = '/api/query';
 
 // Session/access context is deliberately kept in one place so it can later
 // come from the authenticated user/session instead of hard-coded demo data.

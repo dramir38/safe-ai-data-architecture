@@ -22,15 +22,37 @@ document.getElementById('microsoftButton').addEventListener('click', () => {
   errorMessage.hidden = false;
 });
 
-loginForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const username = usernameInput.value.trim();
-  const password = passwordInput.value;
-  if (!username || !password) {
-    errorMessage.textContent = 'Enter both your username and password.';
-    errorMessage.hidden = false;
-    return;
-  }
+loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!username || !password) {
+        errorMessage.textContent = 'Enter both your username and password.';
+        errorMessage.hidden = false;
+        return};
+
+    try{
+        const response = await fetch('/api/login',{
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({username, password})
+        });
+        if (!response.ok) {
+            errorMessage.textContent = 'Invalid username or password.';
+            errorMessage.hidden = false;
+            return;
+        }
+        const data = await response.json();
+
+    }catch (error) {
+        errorMessage.textContent = 'Unable to connect to the server.';
+        errorMessage.hidden = false;
+        console.error('Login error:', error);
+        return;
+    }
 
   const accountName = username.includes('@') ? username.split('@')[0].replace(/[._-]+/g, ' ') : username;
   const displayName = accountName.split(' ').filter(Boolean).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ') || 'Safe AI User';

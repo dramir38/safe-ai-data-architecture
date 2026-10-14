@@ -76,10 +76,10 @@ def login(request: LoginRequest):
 
     # Return sessions cookie to frontend
 
-    raise HTTPException(
-        status_code=501,
-        detail="Session creation is not implemented yet."
-    )
+    #raise HTTPException(
+        #status_code=501,
+        #detail="Session creation is not implemented yet."
+    #)
 
 # Receive a question from frontend
 @app.post("/api/query")
