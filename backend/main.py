@@ -1,16 +1,19 @@
 # API endpoints, request validation, orchestration, responses
 import uvicorn
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Response, Cookie, Depends
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from users import generate_password, change_password, verify_user, get_password_hash, get_user_role, change_user_role, add_user
+from users import generate_password, change_password, get_user, verify_user, get_password_hash, get_user_role, change_user_role, add_user
 from auth import password_match, hash_password, verify_password
 from ai import generate_sql, explain_results
 from security import validate_and_execute_sql
 from sessions import create_session, get_session, revoke_session, cleanup_expired_sessions
 
 app = FastAPI()
+
+class TokenRequest(BaseModel):
+    access_token: str
 
 # Define the information we expect from the frontend
 class QueryRequest(BaseModel):
@@ -38,10 +41,61 @@ class NewUserRequest(BaseModel):
     username: str
     role: str = "user"
 
+
+def get_current_user(session: str | None = Cookie(default=None)) -> dict:
+
+    if session is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required."
+        )
+
+    current_user = get_session(session)
+
+    if current_user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired session."
+        )
+
+    role = get_user_role(current_user["username"])
+
+    if role is None:
+        raise HTTPException(
+            status_code=401,
+            detail="User account unavailable."
+        )
+
+    return {
+        "user_id": current_user["user_id"],
+        "username": current_user["username"],
+        "role": role
+    }
+
+def require_admin(current_user: dict = Depends(get_current_user)) -> dict:
+
+    if current_user["role"] != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Administrator access required."
+        )
+
+    return current_user
+
+
+
 # Check that the backend is running
 @app.get("/api/health")
 def health():
     return {"status": "running"}
+
+@app.get("/api/me")
+def me(current_user: dict = Depends(get_current_user)):
+
+    return {
+        "username": current_user["username"],
+        "role": current_user["role"]
+    }
 
 # Receive login credentials from frontend
 @app.post("/api/login")
@@ -92,9 +146,30 @@ def login(request: LoginRequest, response: Response):
         "role": user_role
     }
 
+@app.post("/api/logout")
+def logout(
+    response: Response,
+    session: str | None = Cookie(default=None)
+):
+
+    # Revoke the session in SQLite
+    if session is not None:
+        revoke_session(session)
+
+    # Remove the session cookie from the browser
+    response.delete_cookie(
+        key="session",
+        path="/"
+    )
+
+    return {
+        "status": "success",
+        "response": "Logged out successfully."
+    }
+
 # Receive a question from frontend
 @app.post("/api/query")
-def process_query(request: QueryRequest):
+def process_query(request: QueryRequest, current_user: dict = Depends(get_current_user)):
 
     # Step 1: Generate SQL using the AI agent
     sql_request = generate_sql(request.question)
@@ -127,17 +202,34 @@ def process_query(request: QueryRequest):
 
 # Allow user to change their password
 @app.post("/api/change_password")
-def user_change_password(request: ChangePasswordRequest):
+def user_change_password(
+    request: ChangePasswordRequest,
+    current_user: dict = Depends(get_current_user)
+):
 
+    # Get username from the authenticated session
+    username = current_user["username"]
+
+    # Verify password confirmation
     if not password_match(request.new_password, request.confirm_password):
-        raise HTTPException(status_code=400, detail="New passwords do not match.")
+        raise HTTPException(
+            status_code=400,
+            detail="New passwords do not match."
+        )
 
+    # Retrieve current password hash
     stored_hash = get_password_hash(username)
 
+    # Verify the user's current password
     if not stored_hash or not verify_password(request.old_password, stored_hash):
-        raise HTTPException(status_code=401, detail="Invalid credentials.")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid credentials."
+        )
 
-    change_password(request.username, request.old_password, hash_password(request.new_password))
+    # Hash and store the new password
+    new_hash = hash_password(request.new_password)
+    change_password(username, new_hash)
 
     return {
         "status": "success",
@@ -148,7 +240,7 @@ def user_change_password(request: ChangePasswordRequest):
 # ADMIN ONLY CONTROLS
 # Add user to database
 @app.post("/api/add_user")
-def admin_new_user(request: NewUserRequest):
+def admin_new_user(request: NewUserRequest, admin: dict = Depends(require_admin)):
 
     # Generate temporary password
     password = generate_password()
@@ -166,13 +258,12 @@ def admin_new_user(request: NewUserRequest):
 
 # Change user role
 @app.post("/api/change_user_role")
-def admin_change_user_role(request: ChangeRoleRequest):
+def admin_change_user_role(request: ChangeRoleRequest, admin: dict = Depends(require_admin)):
     change_user_role(request.username, request.role)
     return {
         "status": "success",
         "response": f"User role changed successfully to {request.role}"
     }
-
 
 # TEMPORARY: Serve UI through FastAPI.
 # Keep this LAST so it does not intercept /api routes.
@@ -182,11 +273,10 @@ app.mount(
     name="static"
 )
 
-
 # Only needed when running python main.py directly
 if __name__ == "__main__":
     uvicorn.run(
         app,
         host="0.0.0.0",
-        port=8002
+        port=8003
     )

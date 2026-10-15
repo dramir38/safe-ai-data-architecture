@@ -1,78 +1,152 @@
 import sys
+import tempfile
 import hashlib
-from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from contextlib import closing
+
+from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.sessions import create_session, SESSIONS, get_session, revoke_session, cleanup_expired_sessions
+import sqlite_db
+from sqlite_db import initialize_database, get_connection
+from auth import hash_password
+from users import add_user, delete_user
+from sessions import create_session, get_session, revoke_session, cleanup_expired_sessions
 
-token = create_session("admin")
 
-assert isinstance(token, str)
-assert len(token) > 0
-assert len(SESSIONS) == 1
-assert token not in SESSIONS
+with tempfile.TemporaryDirectory() as temp_dir:
 
-print("PASS: Session created")
-print("PASS: Session stored")
-print("PASS: Raw token not stored as dictionary key")
+    test_db = Path(temp_dir) / "test.db"
 
-# Retrieve a valid session
-session = get_session(token)
+    initialize_database(test_db)
 
-assert session is not None
-assert session["username"] == "admin"
-print("PASS: Valid session retrieved")
+    with patch.object(sqlite_db, "DB_PATH", test_db):
 
-# Test an invalid token
-assert get_session("invalid-token") is None
-print("PASS: Invalid token rejected")
+        # Create a test user
+        add_user(
+            "testuser",
+            hash_password("TestPassword123!"),
+            "user"
+        )
 
-# Test an expired session
-token_hash = hashlib.sha256(token.encode()).hexdigest()
+        # Create a session for the user
+        token = create_session("testuser")
 
-SESSIONS[token_hash]["expires_at"] = (
-    datetime.now(timezone.utc) - timedelta(minutes=1)
-)
+        assert isinstance(token, str)
+        assert len(token) > 20
 
-assert get_session(token) is None
-print("PASS: Expired session rejected")
+        print("PASS: Session token created successfully")
 
-# Create a new session for revocation testing
-logout_token = create_session("admin")
+        # Retrieve the session
+        session = get_session(token)
 
-assert get_session(logout_token) is not None
-print("PASS: Session exists before logout")
+        assert session is not None
+        assert session["username"] == "testuser"
+        assert session["user_id"] == 1
 
-# Revoke the session
-revoke_session(logout_token)
+        print("PASS: Session retrieved successfully")
 
-assert get_session(logout_token) is None
-print("PASS: Revoked session rejected")
+        # Verify an invalid token is rejected
+        assert get_session("invalid-token") is None
 
-# Revoking the same session again should not cause an error
-revoke_session(logout_token)
-print("PASS: Repeated revocation handled")
+        print("PASS: Invalid session token rejected")
 
-# Create two sessions
-expired_token = create_session("test")
-valid_token = create_session("admin")
+        # Verify the session is currently valid
+        assert get_session(token) is not None
 
-# Manually expire the first session
-expired_hash = hashlib.sha256(expired_token.encode()).hexdigest()
+        # Revoke the session
+        revoke_session(token)
 
-SESSIONS[expired_hash]["expires_at"] = (
-    datetime.now(timezone.utc) - timedelta(minutes=1)
-)
+        # Verify the revoked session is no longer valid
+        assert get_session(token) is None
 
-# Run cleanup
-cleanup_expired_sessions()
+        print("PASS: Revoked session rejected")
 
-# Verify expired session was removed
-assert expired_hash not in SESSIONS
-print("PASS: Expired session removed")
+        # Verify revoking the same session again causes no errors
+        revoke_session(token)
 
-# Verify valid session still exists
-assert get_session(valid_token) is not None
-print("PASS: Valid session preserved")
+        assert get_session(token) is None
+
+        print("PASS: Repeated revocation handled correctly")
+
+        # Create a fresh session
+        expired_token = create_session("testuser")
+
+        # Verify it works before expiration
+        assert get_session(expired_token) is not None
+
+        # Hash the token to find its database record
+        token_hash = hashlib.sha256(expired_token.encode()).hexdigest()
+
+        # Set expiration to one minute ago
+        past_time = (
+                datetime.now(timezone.utc) - timedelta(minutes=1)
+        ).isoformat()
+
+        with closing(get_connection()) as conn:
+            with conn:
+                cursor = conn.execute(
+                    """
+                    UPDATE sessions
+                    SET expires_at = ?
+                    WHERE token_hash = ?
+                    """,
+                    (past_time, token_hash)
+                )
+
+                assert cursor.rowcount == 1
+
+        # Verify expired session is rejected
+        assert get_session(expired_token) is None
+
+        print("PASS: Expired session rejected")
+
+        # Remove expired sessions
+        cleanup_expired_sessions()
+
+        # Verify the expired session was deleted
+        with closing(get_connection()) as conn:
+            cursor = conn.execute(
+                """
+                SELECT COUNT(*) FROM sessions
+                WHERE token_hash = ?
+                """,
+                (token_hash,)
+            )
+
+            remaining = cursor.fetchone()[0]
+
+            assert remaining == 0
+
+        print("PASS: Expired session removed from database")
+
+        # Create a new session for the active user
+        active_token = create_session("testuser")
+
+        # Verify the session is valid
+        assert get_session(active_token) is not None
+
+        print("PASS: Active user session accepted")
+
+        # Disable the user
+        delete_user("testuser")
+
+        # Verify their existing session is now rejected
+        assert get_session(active_token) is None
+
+        print("PASS: Disabled user's session rejected")
+
+        # Verify disabled users cannot create new sessions
+        try:
+            create_session("testuser")
+
+        except ValueError as error:
+            assert str(error) == "User not found or inactive."
+            print("PASS: Disabled user cannot create new session")
+
+        else:
+            raise AssertionError("Disabled user was incorrectly allowed")
+
+print("Initial session tests passed!")

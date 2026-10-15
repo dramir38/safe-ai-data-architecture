@@ -1,152 +1,162 @@
 import sys
+import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
-# Allow importing modules from the backend folder
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.users import verify_user, get_password_hash, get_user_role, add_user, change_user_role, change_password, get_users, delete_user
-from backend.auth import verify_password, hash_password
+import sqlite_db
+from sqlite_db import initialize_database
+from auth import hash_password, verify_password
+from users import add_user, verify_user, get_password_hash, get_user_role, change_user_role, get_users, change_password, delete_user
 
 
-def run_tests():
-    assert verify_user("test") is True
-    print("PASS: Existing user")
+with tempfile.TemporaryDirectory() as temp_dir:
 
-    assert verify_user("admin") is True
-    print("PASS: Existing admin")
+    test_db = Path(temp_dir) / "test.db"
 
-    assert verify_user("unknown") is False
-    print("PASS: Nonexistent user")
+    # Initialize a fresh database
+    initialize_database(test_db)
 
-    hashed = get_password_hash("test")
-    assert verify_password("TestPassword123!", hashed) is True
-    print("PASS: Correct password")
+    # Temporarily redirect user functions to the test database
+    with patch.object(sqlite_db, "DB_PATH", test_db):
 
-    assert verify_password("WrongPassword!", hashed) is False
-    print("PASS: Incorrect password")
+        # Create a test account
+        password = "TestPassword123!"
+        hashed = hash_password(password)
 
-    assert get_password_hash("unknown") is None
-    print("PASS: Nonexistent user hash")
+        add_user("testuser", hashed, "user")
 
-    assert get_user_role("test") == "user"
-    print("PASS: Regular user role")
+        # Verify account creation
+        assert verify_user("testuser") is True
+        print("PASS: User created successfully")
 
-    assert get_user_role("admin") == "admin"
-    print("PASS: Administrator role")
+        # Verify password retrieval and authentication
+        stored_hash = get_password_hash("testuser")
 
-    assert get_user_role("unknown") is None
-    print("PASS: Unknown user has no role")
+        assert stored_hash is not None
+        assert verify_password(password, stored_hash) is True
+        print("PASS: Password hash retrieved and verified")
 
-    # Create a temporary account
-    add_user("newuser", hash_password("NewPassword123!"), "user")
+        # Verify assigned role
+        assert get_user_role("testuser") == "user"
+        print("PASS: User role retrieved correctly")
 
-    assert verify_user("newuser") is True
-    print("PASS: New user created")
+        # Test changing a user's role
+        change_user_role("testuser", "manager")
 
-    assert get_user_role("newuser") == "user"
-    print("PASS: New user assigned correct role")
+        assert get_user_role("testuser") == "manager"
 
-    assert verify_password(
-        "NewPassword123!",
-        get_password_hash("newuser")
-    ) is True
-    print("PASS: New user's password verified")
+        print("PASS: User role updated successfully")
 
-    # Reject duplicate usernames
-    try:
-        add_user("newuser", hash_password("AnotherPassword123!"), "user")
-        raise AssertionError("Duplicate username was accepted")
-    except ValueError:
-        print("PASS: Duplicate username rejected")
+        # Test retrieving the user list
+        users = get_users()
 
-    # Reject invalid roles
-    try:
-        add_user("badrole", hash_password("Password123!"), "superadmin")
-        raise AssertionError("Invalid role was accepted")
-    except ValueError:
-        print("PASS: Invalid role rejected")
+        assert len(users) == 1
+        assert users[0]["username"] == "testuser"
+        assert users[0]["role"] == "manager"
+        assert users[0]["is_active"] == 1
 
-    # Change user role
-    change_user_role("newuser", "manager")
+        print("PASS: User list retrieved successfully")
 
-    assert get_user_role("newuser") == "manager"
-    print("PASS: User role changed")
+        # Test changing a user's password
+        new_password = "NewTestPassword456!"
+        new_hash = hash_password(new_password)
 
-    # Reject invalid role
-    try:
-        change_user_role("newuser", "superadmin")
-    except ValueError:
-        print("PASS: Invalid role change rejected")
-    else:
-        raise AssertionError("Invalid role was accepted")
+        change_password("testuser", new_hash)
 
-    # Reject nonexistent user
-    try:
-        change_user_role("unknown", "admin")
-    except ValueError:
-        print("PASS: Unknown user's role change rejected")
-    else:
-        raise AssertionError("Unknown user was accepted")
+        # Retrieve the updated password hash
+        updated_hash = get_password_hash("testuser")
 
-    # Successfully change password
-    change_password("newuser", "NewPassword123!", "UpdatedPassword456!")
+        # Verify the new password works
+        assert verify_password(new_password, updated_hash) is True
 
-    assert verify_password(
-        "UpdatedPassword456!",
-        get_password_hash("newuser")
-    ) is True
-    print("PASS: Password changed successfully")
+        # Verify the old password no longer works
+        assert verify_password(password, updated_hash) is False
 
-    # Old password should no longer work
-    assert verify_password(
-        "NewPassword123!",
-        get_password_hash("newuser")
-    ) is False
-    print("PASS: Old password rejected")
+        print("PASS: User password updated successfully")
 
-    # Incorrect current password
-    try:
-        change_password("newuser", "WrongPassword!", "AnotherPassword123!")
-    except ValueError:
-        print("PASS: Incorrect current password rejected")
-    else:
-        raise AssertionError("Incorrect current password was accepted")
+        # Test duplicate username rejection
+        try:
+            add_user("testuser", hash_password("AnotherPassword123!"), "admin")
 
-    # Nonexistent user
-    try:
-        change_password("unknown", "OldPassword123!", "NewPassword123!")
-    except ValueError:
-        print("PASS: Unknown user password change rejected")
-    else:
-        raise AssertionError("Unknown user's password was changed")
+        except ValueError as error:
+            assert str(error) == "User already exists."
+            print("PASS: Duplicate username rejected")
 
-    # Retrieve user accounts
-    users = get_users()
+        else:
+            raise AssertionError("Duplicate username was incorrectly allowed")
 
-    assert isinstance(users, list)
-    assert any(user["username"] == "test" for user in users)
-    print("PASS: User list retrieved")
+        # Verify the original account wasn't modified
+        assert get_user_role("testuser") == "manager"
+        assert verify_password(
+            new_password,
+            get_password_hash("testuser")
+        ) is True
 
-    # Ensure password hashes aren't exposed
-    assert all("password_hash" not in user for user in users)
-    print("PASS: Password hashes excluded")
+        print("PASS: Original account remains unchanged")
 
-    # Delete a user
-    delete_user("newuser")
+        # Test invalid role during account creation
+        try:
+            add_user("invaliduser", hash_password("TestPassword123!"), "superadmin")
 
-    assert verify_user("newuser") is False
-    print("PASS: User deleted")
+        except ValueError as error:
+            assert str(error) == "Invalid user role."
+            print("PASS: Invalid role rejected during account creation")
 
-    # Reject deletion of nonexistent user
-    try:
-        delete_user("unknown")
-    except ValueError:
-        print("PASS: Unknown user deletion rejected")
-    else:
-        raise AssertionError("Nonexistent user deletion was accepted")
+        else:
+            raise AssertionError("Invalid role was incorrectly accepted")
 
-    print("\nAll 25 user tests passed!")
+        # Verify no account was created
+        assert verify_user("invaliduser") is False
 
+        # Test invalid role during role change
+        try:
+            change_user_role("testuser", "superadmin")
 
-if __name__ == "__main__":
-    run_tests()
+        except ValueError as error:
+            assert str(error) == "Invalid user role."
+            print("PASS: Invalid role change rejected")
+
+        else:
+            raise AssertionError("Invalid role change was incorrectly allowed")
+
+        # Verify existing role remains unchanged
+        assert get_user_role("testuser") == "manager"
+
+        print("PASS: Original user role preserved")
+
+        # Test disabling a user account
+        delete_user("testuser")
+
+        # Disabled users should no longer be available for authentication
+        assert verify_user("testuser") is False
+        assert get_password_hash("testuser") is None
+        assert get_user_role("testuser") is None
+
+        print("PASS: Disabled user cannot authenticate")
+
+        # Verify account still exists but is inactive
+        users = get_users()
+
+        test_user = next(
+            user for user in users
+            if user["username"] == "testuser"
+        )
+
+        assert test_user["is_active"] == 0
+
+        print("PASS: Disabled account preserved in database")
+
+        # Test disabling an already inactive account
+        try:
+            delete_user("testuser")
+
+        except ValueError as error:
+            assert str(error) == "User not found or inactive."
+            print("PASS: Already disabled account rejected")
+
+        else:
+            raise AssertionError("Disabled account was incorrectly modified")
+
+print("Initial user tests passed!")
