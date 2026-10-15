@@ -31,6 +31,19 @@ services:
     networks:
       - main-net
 
+  replicator: # this will fail if you try to build it its not done yet
+    build: .
+    env_file:
+      - replicator.env
+    environment:
+      REP_DB: postgres://Replica_User:secretpassword@db:5432/Replica/Replica?sslmode=require
+      MAIN_DB: postgres://postgres:secretpassword@db:5432/pagila/pagila?sslmode=require
+    depends_on:
+      - source_db
+      - dest_db
+    networks:
+      - main-net
+      - db-isolated-net
                                                 # ___ MAIN DATABASE STACK ___
   db: # Main PGVector (Postgres with special libraries) database service
     image: pgvector/pgvector:0.8.6-pg18

@@ -1,6 +1,7 @@
 # Password hashing and verification, authenticated sessions
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
+from argon2.exceptions import VerifyMismatchError, VerificationError, Invalid
+from
 
 # initialize the hasher
 ph = PasswordHasher()
