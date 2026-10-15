@@ -18,25 +18,25 @@ SET client_min_messages = warning;
 SET row_security = off;
 
 --
--- Name: public; Type: SCHEMA; Schema: -; Owner: postgres
+-- Name: public; Type: SCHEMA; Schema: -; Owner: replica_user
 --
 
 -- *not* creating schema, since initdb creates it
 
 
-ALTER SCHEMA public OWNER TO postgres;
+ALTER SCHEMA public OWNER TO replica_user; -- Alex: CHANGE NAME WHEN PORTING TO REPLICA SERVER
 
 --
--- Name: bıgınt; Type: DOMAIN; Schema: public; Owner: postgres
+-- Name: bıgınt; Type: DOMAIN; Schema: public; Owner: replica_user
 --
 
 CREATE DOMAIN public."bıgınt" AS bigint;
 
 
-ALTER DOMAIN public."bıgınt" OWNER TO postgres;
+ALTER DOMAIN public."bıgınt" OWNER TO replica_user;
 
 --
--- Name: mpaa_rating; Type: TYPE; Schema: public; Owner: postgres
+-- Name: mpaa_rating; Type: TYPE; Schema: public; Owner: replica_user
 --
 
 CREATE TYPE public.mpaa_rating AS ENUM (
@@ -48,20 +48,20 @@ CREATE TYPE public.mpaa_rating AS ENUM (
 );
 
 
-ALTER TYPE public.mpaa_rating OWNER TO postgres;
+ALTER TYPE public.mpaa_rating OWNER TO replica_user;
 
 --
--- Name: year; Type: DOMAIN; Schema: public; Owner: postgres
+-- Name: year; Type: DOMAIN; Schema: public; Owner: replica_user
 --
 
 CREATE DOMAIN public.year AS integer
 	CONSTRAINT year_check CHECK (((VALUE >= 1901) AND (VALUE <= 2155)));
 
 
-ALTER DOMAIN public.year OWNER TO postgres;
+ALTER DOMAIN public.year OWNER TO replica_user;
 
 --
--- Name: _group_concat(text, text); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: _group_concat(text, text); Type: FUNCTION; Schema: public; Owner: replica_user
 --
 
 CREATE FUNCTION public._group_concat(text, text) RETURNS text
@@ -75,10 +75,10 @@ END
 $_$;
 
 
-ALTER FUNCTION public._group_concat(text, text) OWNER TO postgres;
+ALTER FUNCTION public._group_concat(text, text) OWNER TO replica_user;
 
 --
--- Name: film_in_stock(integer, integer); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: film_in_stock(integer, integer); Type: FUNCTION; Schema: public; Owner: replica_user
 --
 
 CREATE FUNCTION public.film_in_stock(p_film_id integer, p_store_id integer, OUT p_film_count integer) RETURNS SETOF integer
@@ -92,10 +92,10 @@ CREATE FUNCTION public.film_in_stock(p_film_id integer, p_store_id integer, OUT 
 $_$;
 
 
-ALTER FUNCTION public.film_in_stock(p_film_id integer, p_store_id integer, OUT p_film_count integer) OWNER TO postgres;
+ALTER FUNCTION public.film_in_stock(p_film_id integer, p_store_id integer, OUT p_film_count integer) OWNER TO replica_user;
 
 --
--- Name: film_not_in_stock(integer, integer); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: film_not_in_stock(integer, integer); Type: FUNCTION; Schema: public; Owner: replica_user
 --
 
 CREATE FUNCTION public.film_not_in_stock(p_film_id integer, p_store_id integer, OUT p_film_count integer) RETURNS SETOF integer
@@ -109,10 +109,10 @@ CREATE FUNCTION public.film_not_in_stock(p_film_id integer, p_store_id integer, 
 $_$;
 
 
-ALTER FUNCTION public.film_not_in_stock(p_film_id integer, p_store_id integer, OUT p_film_count integer) OWNER TO postgres;
+ALTER FUNCTION public.film_not_in_stock(p_film_id integer, p_store_id integer, OUT p_film_count integer) OWNER TO replica_user;
 
 --
--- Name: get_customer_balance(integer, timestamp with time zone); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: get_customer_balance(integer, timestamp with time zone); Type: FUNCTION; Schema: public; Owner: replica_user
 --
 
 CREATE FUNCTION public.get_customer_balance(p_customer_id integer, p_effective_date timestamp with time zone) RETURNS numeric
@@ -154,10 +154,10 @@ END
 $$;
 
 
-ALTER FUNCTION public.get_customer_balance(p_customer_id integer, p_effective_date timestamp with time zone) OWNER TO postgres;
+ALTER FUNCTION public.get_customer_balance(p_customer_id integer, p_effective_date timestamp with time zone) OWNER TO replica_user;
 
 --
--- Name: inventory_held_by_customer(integer); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: inventory_held_by_customer(integer); Type: FUNCTION; Schema: public; Owner: replica_user
 --
 
 CREATE FUNCTION public.inventory_held_by_customer(p_inventory_id integer) RETURNS integer
@@ -176,10 +176,10 @@ BEGIN
 END $$;
 
 
-ALTER FUNCTION public.inventory_held_by_customer(p_inventory_id integer) OWNER TO postgres;
+ALTER FUNCTION public.inventory_held_by_customer(p_inventory_id integer) OWNER TO replica_user;
 
 --
--- Name: inventory_in_stock(integer); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: inventory_in_stock(integer); Type: FUNCTION; Schema: public; Owner: replica_user
 --
 
 CREATE FUNCTION public.inventory_in_stock(p_inventory_id integer) RETURNS boolean
@@ -213,10 +213,10 @@ BEGIN
 END $$;
 
 
-ALTER FUNCTION public.inventory_in_stock(p_inventory_id integer) OWNER TO postgres;
+ALTER FUNCTION public.inventory_in_stock(p_inventory_id integer) OWNER TO replica_user;
 
 --
--- Name: last_day(timestamp with time zone); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: last_day(timestamp with time zone); Type: FUNCTION; Schema: public; Owner: replica_user
 --
 
 CREATE FUNCTION public.last_day(timestamp with time zone) RETURNS date
@@ -231,10 +231,10 @@ CREATE FUNCTION public.last_day(timestamp with time zone) RETURNS date
 $_$;
 
 
-ALTER FUNCTION public.last_day(timestamp with time zone) OWNER TO postgres;
+ALTER FUNCTION public.last_day(timestamp with time zone) OWNER TO replica_user;
 
 --
--- Name: last_updated(); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: last_updated(); Type: FUNCTION; Schema: public; Owner: replica_user
 --
 
 CREATE FUNCTION public.last_updated() RETURNS trigger
@@ -246,10 +246,10 @@ BEGIN
 END $$;
 
 
-ALTER FUNCTION public.last_updated() OWNER TO postgres;
+ALTER FUNCTION public.last_updated() OWNER TO replica_user;
 
 --
--- Name: customer_customer_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: customer_customer_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.customer_customer_id_seq
@@ -260,14 +260,14 @@ CREATE SEQUENCE public.customer_customer_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.customer_customer_id_seq OWNER TO postgres;
+ALTER TABLE public.customer_customer_id_seq OWNER TO replica_user;
 
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
 
 --
--- Name: customer; Type: TABLE; Schema: public; Owner: postgres
+-- Name: customer; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.customer (
@@ -285,10 +285,10 @@ CREATE TABLE public.customer (
 );
 
 
-ALTER TABLE public.customer OWNER TO postgres;
+ALTER TABLE public.customer OWNER TO replica_user;
 
 --
--- Name: rewards_report(integer, numeric); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: rewards_report(integer, numeric); Type: FUNCTION; Schema: public; Owner: replica_user
 --
 
 CREATE FUNCTION public.rewards_report(min_monthly_purchases integer, min_dollar_amount_purchased numeric) RETURNS SETOF public.customer
@@ -349,10 +349,10 @@ END
 $_$;
 
 
-ALTER FUNCTION public.rewards_report(min_monthly_purchases integer, min_dollar_amount_purchased numeric) OWNER TO postgres;
+ALTER FUNCTION public.rewards_report(min_monthly_purchases integer, min_dollar_amount_purchased numeric) OWNER TO replica_user;
 
 --
--- Name: group_concat(text); Type: AGGREGATE; Schema: public; Owner: postgres
+-- Name: group_concat(text); Type: AGGREGATE; Schema: public; Owner: replica_user
 --
 
 CREATE AGGREGATE public.group_concat(text) (
@@ -361,10 +361,10 @@ CREATE AGGREGATE public.group_concat(text) (
 );
 
 
-ALTER AGGREGATE public.group_concat(text) OWNER TO postgres;
+ALTER AGGREGATE public.group_concat(text) OWNER TO replica_user;
 
 --
--- Name: actor_actor_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: actor_actor_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.actor_actor_id_seq
@@ -375,10 +375,10 @@ CREATE SEQUENCE public.actor_actor_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.actor_actor_id_seq OWNER TO postgres;
+ALTER TABLE public.actor_actor_id_seq OWNER TO replica_user;
 
 --
--- Name: actor; Type: TABLE; Schema: public; Owner: postgres
+-- Name: actor; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.actor (
@@ -389,10 +389,10 @@ CREATE TABLE public.actor (
 );
 
 
-ALTER TABLE public.actor OWNER TO postgres;
+ALTER TABLE public.actor OWNER TO replica_user;
 
 --
--- Name: category_category_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: category_category_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.category_category_id_seq
@@ -403,10 +403,10 @@ CREATE SEQUENCE public.category_category_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.category_category_id_seq OWNER TO postgres;
+ALTER TABLE public.category_category_id_seq OWNER TO replica_user;
 
 --
--- Name: category; Type: TABLE; Schema: public; Owner: postgres
+-- Name: category; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.category (
@@ -416,10 +416,10 @@ CREATE TABLE public.category (
 );
 
 
-ALTER TABLE public.category OWNER TO postgres;
+ALTER TABLE public.category OWNER TO replica_user;
 
 --
--- Name: film_film_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: film_film_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.film_film_id_seq
@@ -430,10 +430,10 @@ CREATE SEQUENCE public.film_film_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.film_film_id_seq OWNER TO postgres;
+ALTER TABLE public.film_film_id_seq OWNER TO replica_user;
 
 --
--- Name: film; Type: TABLE; Schema: public; Owner: postgres
+-- Name: film; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.film (
@@ -455,10 +455,10 @@ CREATE TABLE public.film (
 );
 
 
-ALTER TABLE public.film OWNER TO postgres;
+ALTER TABLE public.film OWNER TO replica_user;
 
 --
--- Name: film_actor; Type: TABLE; Schema: public; Owner: postgres
+-- Name: film_actor; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.film_actor (
@@ -468,10 +468,10 @@ CREATE TABLE public.film_actor (
 );
 
 
-ALTER TABLE public.film_actor OWNER TO postgres;
+ALTER TABLE public.film_actor OWNER TO replica_user;
 
 --
--- Name: film_category; Type: TABLE; Schema: public; Owner: postgres
+-- Name: film_category; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.film_category (
@@ -481,7 +481,7 @@ CREATE TABLE public.film_category (
 );
 
 
-ALTER TABLE public.film_category OWNER TO postgres;
+ALTER TABLE public.film_category OWNER TO replica_user;
 
 --
 -- Name: vector; Type: EXTENSION; Schema: -; Owner: -
@@ -498,7 +498,7 @@ COMMENT ON EXTENSION vector IS 'vector data type and ivfflat and hnsw access met
 
 
 --
--- Name: film_embedding; Type: TABLE; Schema: public; Owner: postgres
+-- Name: film_embedding; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.film_embedding (
@@ -508,10 +508,10 @@ CREATE TABLE public.film_embedding (
 );
 
 
-ALTER TABLE public.film_embedding OWNER TO postgres;
+ALTER TABLE public.film_embedding OWNER TO replica_user;
 
 --
--- Name: actor_info; Type: VIEW; Schema: public; Owner: postgres
+-- Name: actor_info; Type: VIEW; Schema: public; Owner: replica_user
 --
 
 CREATE VIEW public.actor_info AS
@@ -531,10 +531,10 @@ CREATE VIEW public.actor_info AS
   GROUP BY a.actor_id, a.first_name, a.last_name;
 
 
-ALTER TABLE public.actor_info OWNER TO postgres;
+ALTER TABLE public.actor_info OWNER TO replica_user;
 
 --
--- Name: address_address_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: address_address_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.address_address_id_seq
@@ -545,10 +545,10 @@ CREATE SEQUENCE public.address_address_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.address_address_id_seq OWNER TO postgres;
+ALTER TABLE public.address_address_id_seq OWNER TO replica_user;
 
 --
--- Name: address; Type: TABLE; Schema: public; Owner: postgres
+-- Name: address; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.address (
@@ -563,10 +563,10 @@ CREATE TABLE public.address (
 );
 
 
-ALTER TABLE public.address OWNER TO postgres;
+ALTER TABLE public.address OWNER TO replica_user;
 
 --
--- Name: city_city_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: city_city_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.city_city_id_seq
@@ -577,10 +577,10 @@ CREATE SEQUENCE public.city_city_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.city_city_id_seq OWNER TO postgres;
+ALTER TABLE public.city_city_id_seq OWNER TO replica_user;
 
 --
--- Name: city; Type: TABLE; Schema: public; Owner: postgres
+-- Name: city; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.city (
@@ -591,10 +591,10 @@ CREATE TABLE public.city (
 );
 
 
-ALTER TABLE public.city OWNER TO postgres;
+ALTER TABLE public.city OWNER TO replica_user;
 
 --
--- Name: country_country_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: country_country_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.country_country_id_seq
@@ -605,10 +605,10 @@ CREATE SEQUENCE public.country_country_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.country_country_id_seq OWNER TO postgres;
+ALTER TABLE public.country_country_id_seq OWNER TO replica_user;
 
 --
--- Name: country; Type: TABLE; Schema: public; Owner: postgres
+-- Name: country; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.country (
@@ -618,10 +618,10 @@ CREATE TABLE public.country (
 );
 
 
-ALTER TABLE public.country OWNER TO postgres;
+ALTER TABLE public.country OWNER TO replica_user;
 
 --
--- Name: customer_list; Type: VIEW; Schema: public; Owner: postgres
+-- Name: customer_list; Type: VIEW; Schema: public; Owner: replica_user
 --
 
 CREATE VIEW public.customer_list AS
@@ -643,10 +643,10 @@ CREATE VIEW public.customer_list AS
      JOIN public.country ON ((city.country_id = country.country_id)));
 
 
-ALTER TABLE public.customer_list OWNER TO postgres;
+ALTER TABLE public.customer_list OWNER TO replica_user;
 
 --
--- Name: film_list; Type: VIEW; Schema: public; Owner: postgres
+-- Name: film_list; Type: VIEW; Schema: public; Owner: replica_user
 --
 
 CREATE VIEW public.film_list AS
@@ -666,10 +666,10 @@ CREATE VIEW public.film_list AS
   GROUP BY film.film_id, film.title, film.description, category.name, film.rental_rate, film.length, film.rating;
 
 
-ALTER TABLE public.film_list OWNER TO postgres;
+ALTER TABLE public.film_list OWNER TO replica_user;
 
 --
--- Name: inventory_inventory_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: inventory_inventory_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.inventory_inventory_id_seq
@@ -680,10 +680,10 @@ CREATE SEQUENCE public.inventory_inventory_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.inventory_inventory_id_seq OWNER TO postgres;
+ALTER TABLE public.inventory_inventory_id_seq OWNER TO replica_user;
 
 --
--- Name: inventory; Type: TABLE; Schema: public; Owner: postgres
+-- Name: inventory; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.inventory (
@@ -694,10 +694,10 @@ CREATE TABLE public.inventory (
 );
 
 
-ALTER TABLE public.inventory OWNER TO postgres;
+ALTER TABLE public.inventory OWNER TO replica_user;
 
 --
--- Name: language_language_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: language_language_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.language_language_id_seq
@@ -708,10 +708,10 @@ CREATE SEQUENCE public.language_language_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.language_language_id_seq OWNER TO postgres;
+ALTER TABLE public.language_language_id_seq OWNER TO replica_user;
 
 --
--- Name: language; Type: TABLE; Schema: public; Owner: postgres
+-- Name: language; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.language (
@@ -721,10 +721,10 @@ CREATE TABLE public.language (
 );
 
 
-ALTER TABLE public.language OWNER TO postgres;
+ALTER TABLE public.language OWNER TO replica_user;
 
 --
--- Name: nicer_but_slower_film_list; Type: VIEW; Schema: public; Owner: postgres
+-- Name: nicer_but_slower_film_list; Type: VIEW; Schema: public; Owner: replica_user
 --
 
 CREATE VIEW public.nicer_but_slower_film_list AS
@@ -744,10 +744,10 @@ CREATE VIEW public.nicer_but_slower_film_list AS
   GROUP BY film.film_id, film.title, film.description, category.name, film.rental_rate, film.length, film.rating;
 
 
-ALTER TABLE public.nicer_but_slower_film_list OWNER TO postgres;
+ALTER TABLE public.nicer_but_slower_film_list OWNER TO replica_user;
 
 --
--- Name: payment_payment_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: payment_payment_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.payment_payment_id_seq
@@ -758,10 +758,10 @@ CREATE SEQUENCE public.payment_payment_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.payment_payment_id_seq OWNER TO postgres;
+ALTER TABLE public.payment_payment_id_seq OWNER TO replica_user;
 
 --
--- Name: payment; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment (
@@ -777,10 +777,10 @@ CREATE TABLE public.payment (
 PARTITION BY RANGE (payment_date);
 
 
-ALTER TABLE public.payment OWNER TO postgres;
+ALTER TABLE public.payment OWNER TO replica_user;
 
 --
--- Name: payment_p2022_01; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_01; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_01 (
@@ -794,10 +794,10 @@ CREATE TABLE public.payment_p2022_01 (
 );
 
 
-ALTER TABLE public.payment_p2022_01 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_01 OWNER TO replica_user;
 
 --
--- Name: payment_p2022_02; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_02; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_02 (
@@ -811,10 +811,10 @@ CREATE TABLE public.payment_p2022_02 (
 );
 
 
-ALTER TABLE public.payment_p2022_02 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_02 OWNER TO replica_user;
 
 --
--- Name: payment_p2022_03; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_03; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_03 (
@@ -828,10 +828,10 @@ CREATE TABLE public.payment_p2022_03 (
 );
 
 
-ALTER TABLE public.payment_p2022_03 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_03 OWNER TO replica_user;
 
 --
--- Name: payment_p2022_04; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_04; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_04 (
@@ -845,10 +845,10 @@ CREATE TABLE public.payment_p2022_04 (
 );
 
 
-ALTER TABLE public.payment_p2022_04 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_04 OWNER TO replica_user;
 
 --
--- Name: payment_p2022_05; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_05; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_05 (
@@ -862,10 +862,10 @@ CREATE TABLE public.payment_p2022_05 (
 );
 
 
-ALTER TABLE public.payment_p2022_05 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_05 OWNER TO replica_user;
 
 --
--- Name: payment_p2022_06; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_06; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_06 (
@@ -879,10 +879,10 @@ CREATE TABLE public.payment_p2022_06 (
 );
 
 
-ALTER TABLE public.payment_p2022_06 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_06 OWNER TO replica_user;
 
 --
--- Name: payment_p2022_07; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_07; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_07 (
@@ -896,10 +896,10 @@ CREATE TABLE public.payment_p2022_07 (
 );
 
 
-ALTER TABLE public.payment_p2022_07 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_07 OWNER TO replica_user;
 
 --
--- Name: payment_p2022_08; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_08; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_08 (
@@ -913,10 +913,10 @@ CREATE TABLE public.payment_p2022_08 (
 );
 
 
-ALTER TABLE public.payment_p2022_08 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_08 OWNER TO replica_user;
 
 --
--- Name: payment_p2022_09; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_09; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_09 (
@@ -930,10 +930,10 @@ CREATE TABLE public.payment_p2022_09 (
 );
 
 
-ALTER TABLE public.payment_p2022_09 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_09 OWNER TO replica_user;
 
 --
--- Name: payment_p2022_10; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_10; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_10 (
@@ -947,10 +947,10 @@ CREATE TABLE public.payment_p2022_10 (
 );
 
 
-ALTER TABLE public.payment_p2022_10 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_10 OWNER TO replica_user;
 
 --
--- Name: payment_p2022_11; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_11; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_11 (
@@ -964,10 +964,10 @@ CREATE TABLE public.payment_p2022_11 (
 );
 
 
-ALTER TABLE public.payment_p2022_11 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_11 OWNER TO replica_user;
 
 --
--- Name: payment_p2022_12; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2022_12; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2022_12 (
@@ -981,10 +981,10 @@ CREATE TABLE public.payment_p2022_12 (
 );
 
 
-ALTER TABLE public.payment_p2022_12 OWNER TO postgres;
+ALTER TABLE public.payment_p2022_12 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_01; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_01; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_01 (
@@ -998,10 +998,10 @@ CREATE TABLE public.payment_p2023_01 (
 );
 
 
-ALTER TABLE public.payment_p2023_01 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_01 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_02; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_02; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_02 (
@@ -1015,10 +1015,10 @@ CREATE TABLE public.payment_p2023_02 (
 );
 
 
-ALTER TABLE public.payment_p2023_02 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_02 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_03; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_03; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_03 (
@@ -1032,10 +1032,10 @@ CREATE TABLE public.payment_p2023_03 (
 );
 
 
-ALTER TABLE public.payment_p2023_03 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_03 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_04; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_04; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_04 (
@@ -1049,10 +1049,10 @@ CREATE TABLE public.payment_p2023_04 (
 );
 
 
-ALTER TABLE public.payment_p2023_04 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_04 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_05; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_05; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_05 (
@@ -1066,10 +1066,10 @@ CREATE TABLE public.payment_p2023_05 (
 );
 
 
-ALTER TABLE public.payment_p2023_05 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_05 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_06; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_06; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_06 (
@@ -1083,10 +1083,10 @@ CREATE TABLE public.payment_p2023_06 (
 );
 
 
-ALTER TABLE public.payment_p2023_06 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_06 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_07; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_07; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_07 (
@@ -1100,10 +1100,10 @@ CREATE TABLE public.payment_p2023_07 (
 );
 
 
-ALTER TABLE public.payment_p2023_07 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_07 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_08; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_08; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_08 (
@@ -1117,10 +1117,10 @@ CREATE TABLE public.payment_p2023_08 (
 );
 
 
-ALTER TABLE public.payment_p2023_08 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_08 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_09; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_09; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_09 (
@@ -1134,10 +1134,10 @@ CREATE TABLE public.payment_p2023_09 (
 );
 
 
-ALTER TABLE public.payment_p2023_09 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_09 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_10; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_10; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_10 (
@@ -1151,10 +1151,10 @@ CREATE TABLE public.payment_p2023_10 (
 );
 
 
-ALTER TABLE public.payment_p2023_10 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_10 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_11; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_11; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_11 (
@@ -1168,10 +1168,10 @@ CREATE TABLE public.payment_p2023_11 (
 );
 
 
-ALTER TABLE public.payment_p2023_11 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_11 OWNER TO replica_user;
 
 --
--- Name: payment_p2023_12; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2023_12; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2023_12 (
@@ -1185,10 +1185,10 @@ CREATE TABLE public.payment_p2023_12 (
 );
 
 
-ALTER TABLE public.payment_p2023_12 OWNER TO postgres;
+ALTER TABLE public.payment_p2023_12 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_01; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_01; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_01 (
@@ -1202,10 +1202,10 @@ CREATE TABLE public.payment_p2024_01 (
 );
 
 
-ALTER TABLE public.payment_p2024_01 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_01 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_02; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_02; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_02 (
@@ -1219,10 +1219,10 @@ CREATE TABLE public.payment_p2024_02 (
 );
 
 
-ALTER TABLE public.payment_p2024_02 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_02 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_03; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_03; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_03 (
@@ -1236,10 +1236,10 @@ CREATE TABLE public.payment_p2024_03 (
 );
 
 
-ALTER TABLE public.payment_p2024_03 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_03 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_04; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_04; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_04 (
@@ -1253,10 +1253,10 @@ CREATE TABLE public.payment_p2024_04 (
 );
 
 
-ALTER TABLE public.payment_p2024_04 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_04 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_05; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_05; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_05 (
@@ -1270,10 +1270,10 @@ CREATE TABLE public.payment_p2024_05 (
 );
 
 
-ALTER TABLE public.payment_p2024_05 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_05 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_06; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_06; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_06 (
@@ -1287,10 +1287,10 @@ CREATE TABLE public.payment_p2024_06 (
 );
 
 
-ALTER TABLE public.payment_p2024_06 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_06 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_07; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_07; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_07 (
@@ -1304,10 +1304,10 @@ CREATE TABLE public.payment_p2024_07 (
 );
 
 
-ALTER TABLE public.payment_p2024_07 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_07 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_08; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_08; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_08 (
@@ -1321,10 +1321,10 @@ CREATE TABLE public.payment_p2024_08 (
 );
 
 
-ALTER TABLE public.payment_p2024_08 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_08 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_09; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_09; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_09 (
@@ -1338,10 +1338,10 @@ CREATE TABLE public.payment_p2024_09 (
 );
 
 
-ALTER TABLE public.payment_p2024_09 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_09 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_10; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_10; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_10 (
@@ -1355,10 +1355,10 @@ CREATE TABLE public.payment_p2024_10 (
 );
 
 
-ALTER TABLE public.payment_p2024_10 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_10 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_11; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_11; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_11 (
@@ -1372,10 +1372,10 @@ CREATE TABLE public.payment_p2024_11 (
 );
 
 
-ALTER TABLE public.payment_p2024_11 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_11 OWNER TO replica_user;
 
 --
--- Name: payment_p2024_12; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2024_12; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2024_12 (
@@ -1389,10 +1389,10 @@ CREATE TABLE public.payment_p2024_12 (
 );
 
 
-ALTER TABLE public.payment_p2024_12 OWNER TO postgres;
+ALTER TABLE public.payment_p2024_12 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_01; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_01; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_01 (
@@ -1406,10 +1406,10 @@ CREATE TABLE public.payment_p2025_01 (
 );
 
 
-ALTER TABLE public.payment_p2025_01 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_01 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_02; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_02; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_02 (
@@ -1423,10 +1423,10 @@ CREATE TABLE public.payment_p2025_02 (
 );
 
 
-ALTER TABLE public.payment_p2025_02 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_02 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_03; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_03; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_03 (
@@ -1440,10 +1440,10 @@ CREATE TABLE public.payment_p2025_03 (
 );
 
 
-ALTER TABLE public.payment_p2025_03 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_03 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_04; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_04; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_04 (
@@ -1457,10 +1457,10 @@ CREATE TABLE public.payment_p2025_04 (
 );
 
 
-ALTER TABLE public.payment_p2025_04 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_04 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_05; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_05; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_05 (
@@ -1474,10 +1474,10 @@ CREATE TABLE public.payment_p2025_05 (
 );
 
 
-ALTER TABLE public.payment_p2025_05 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_05 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_06; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_06; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_06 (
@@ -1491,10 +1491,10 @@ CREATE TABLE public.payment_p2025_06 (
 );
 
 
-ALTER TABLE public.payment_p2025_06 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_06 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_07; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_07; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_07 (
@@ -1508,10 +1508,10 @@ CREATE TABLE public.payment_p2025_07 (
 );
 
 
-ALTER TABLE public.payment_p2025_07 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_07 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_08; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_08; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_08 (
@@ -1525,10 +1525,10 @@ CREATE TABLE public.payment_p2025_08 (
 );
 
 
-ALTER TABLE public.payment_p2025_08 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_08 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_09; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_09; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_09 (
@@ -1542,10 +1542,10 @@ CREATE TABLE public.payment_p2025_09 (
 );
 
 
-ALTER TABLE public.payment_p2025_09 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_09 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_10; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_10; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_10 (
@@ -1559,10 +1559,10 @@ CREATE TABLE public.payment_p2025_10 (
 );
 
 
-ALTER TABLE public.payment_p2025_10 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_10 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_11; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_11; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_11 (
@@ -1576,10 +1576,10 @@ CREATE TABLE public.payment_p2025_11 (
 );
 
 
-ALTER TABLE public.payment_p2025_11 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_11 OWNER TO replica_user;
 
 --
--- Name: payment_p2025_12; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2025_12; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2025_12 (
@@ -1593,10 +1593,10 @@ CREATE TABLE public.payment_p2025_12 (
 );
 
 
-ALTER TABLE public.payment_p2025_12 OWNER TO postgres;
+ALTER TABLE public.payment_p2025_12 OWNER TO replica_user;
 
 --
--- Name: payment_p2026_01; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2026_01; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2026_01 (
@@ -1610,10 +1610,10 @@ CREATE TABLE public.payment_p2026_01 (
 );
 
 
-ALTER TABLE public.payment_p2026_01 OWNER TO postgres;
+ALTER TABLE public.payment_p2026_01 OWNER TO replica_user;
 
 --
--- Name: payment_p2026_02; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2026_02; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2026_02 (
@@ -1627,10 +1627,10 @@ CREATE TABLE public.payment_p2026_02 (
 );
 
 
-ALTER TABLE public.payment_p2026_02 OWNER TO postgres;
+ALTER TABLE public.payment_p2026_02 OWNER TO replica_user;
 
 --
--- Name: payment_p2026_03; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2026_03; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2026_03 (
@@ -1644,10 +1644,10 @@ CREATE TABLE public.payment_p2026_03 (
 );
 
 
-ALTER TABLE public.payment_p2026_03 OWNER TO postgres;
+ALTER TABLE public.payment_p2026_03 OWNER TO replica_user;
 
 --
--- Name: payment_p2026_04; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2026_04; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2026_04 (
@@ -1661,10 +1661,10 @@ CREATE TABLE public.payment_p2026_04 (
 );
 
 
-ALTER TABLE public.payment_p2026_04 OWNER TO postgres;
+ALTER TABLE public.payment_p2026_04 OWNER TO replica_user;
 
 --
--- Name: payment_p2026_05; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2026_05; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2026_05 (
@@ -1678,10 +1678,10 @@ CREATE TABLE public.payment_p2026_05 (
 );
 
 
-ALTER TABLE public.payment_p2026_05 OWNER TO postgres;
+ALTER TABLE public.payment_p2026_05 OWNER TO replica_user;
 
 --
--- Name: payment_p2026_06; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2026_06; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2026_06 (
@@ -1695,10 +1695,10 @@ CREATE TABLE public.payment_p2026_06 (
 );
 
 
-ALTER TABLE public.payment_p2026_06 OWNER TO postgres;
+ALTER TABLE public.payment_p2026_06 OWNER TO replica_user;
 
 --
--- Name: payment_p2026_07; Type: TABLE; Schema: public; Owner: postgres
+-- Name: payment_p2026_07; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.payment_p2026_07 (
@@ -1712,10 +1712,10 @@ CREATE TABLE public.payment_p2026_07 (
 );
 
 
-ALTER TABLE public.payment_p2026_07 OWNER TO postgres;
+ALTER TABLE public.payment_p2026_07 OWNER TO replica_user;
 
 --
--- Name: rental_rental_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: rental_rental_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.rental_rental_id_seq
@@ -1726,10 +1726,10 @@ CREATE SEQUENCE public.rental_rental_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.rental_rental_id_seq OWNER TO postgres;
+ALTER TABLE public.rental_rental_id_seq OWNER TO replica_user;
 
 --
--- Name: rental; Type: TABLE; Schema: public; Owner: postgres
+-- Name: rental; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.rental (
@@ -1744,10 +1744,10 @@ CREATE TABLE public.rental (
 );
 
 
-ALTER TABLE public.rental OWNER TO postgres;
+ALTER TABLE public.rental OWNER TO replica_user;
 
 --
--- Name: rental_by_category; Type: MATERIALIZED VIEW; Schema: public; Owner: postgres
+-- Name: rental_by_category; Type: MATERIALIZED VIEW; Schema: public; Owner: replica_user
 --
 
 CREATE MATERIALIZED VIEW public.rental_by_category AS
@@ -1764,10 +1764,10 @@ CREATE MATERIALIZED VIEW public.rental_by_category AS
   WITH NO DATA;
 
 
-ALTER TABLE public.rental_by_category OWNER TO postgres;
+ALTER TABLE public.rental_by_category OWNER TO replica_user;
 
 --
--- Name: sales_by_film_category; Type: VIEW; Schema: public; Owner: postgres
+-- Name: sales_by_film_category; Type: VIEW; Schema: public; Owner: replica_user
 --
 
 CREATE VIEW public.sales_by_film_category AS
@@ -1783,10 +1783,10 @@ CREATE VIEW public.sales_by_film_category AS
   ORDER BY (sum(p.amount)) DESC;
 
 
-ALTER TABLE public.sales_by_film_category OWNER TO postgres;
+ALTER TABLE public.sales_by_film_category OWNER TO replica_user;
 
 --
--- Name: staff_staff_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: staff_staff_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.staff_staff_id_seq
@@ -1797,10 +1797,10 @@ CREATE SEQUENCE public.staff_staff_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.staff_staff_id_seq OWNER TO postgres;
+ALTER TABLE public.staff_staff_id_seq OWNER TO replica_user;
 
 --
--- Name: staff; Type: TABLE; Schema: public; Owner: postgres
+-- Name: staff; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.staff (
@@ -1818,10 +1818,10 @@ CREATE TABLE public.staff (
 );
 
 
-ALTER TABLE public.staff OWNER TO postgres;
+ALTER TABLE public.staff OWNER TO replica_user;
 
 --
--- Name: store_store_id_seq; Type: SEQUENCE; Schema: public; Owner: postgres
+-- Name: store_store_id_seq; Type: SEQUENCE; Schema: public; Owner: replica_user
 --
 
 CREATE SEQUENCE public.store_store_id_seq
@@ -1832,10 +1832,10 @@ CREATE SEQUENCE public.store_store_id_seq
     CACHE 1;
 
 
-ALTER TABLE public.store_store_id_seq OWNER TO postgres;
+ALTER TABLE public.store_store_id_seq OWNER TO replica_user;
 
 --
--- Name: store; Type: TABLE; Schema: public; Owner: postgres
+-- Name: store; Type: TABLE; Schema: public; Owner: replica_user
 --
 
 CREATE TABLE public.store (
@@ -1846,10 +1846,10 @@ CREATE TABLE public.store (
 );
 
 
-ALTER TABLE public.store OWNER TO postgres;
+ALTER TABLE public.store OWNER TO replica_user;
 
 --
--- Name: sales_by_store; Type: VIEW; Schema: public; Owner: postgres
+-- Name: sales_by_store; Type: VIEW; Schema: public; Owner: replica_user
 --
 
 CREATE VIEW public.sales_by_store AS
@@ -1868,10 +1868,10 @@ CREATE VIEW public.sales_by_store AS
   ORDER BY cy.country, c.city;
 
 
-ALTER TABLE public.sales_by_store OWNER TO postgres;
+ALTER TABLE public.sales_by_store OWNER TO replica_user;
 
 --
--- Name: staff_list; Type: VIEW; Schema: public; Owner: postgres
+-- Name: staff_list; Type: VIEW; Schema: public; Owner: replica_user
 --
 
 CREATE VIEW public.staff_list AS
@@ -1889,347 +1889,347 @@ CREATE VIEW public.staff_list AS
      JOIN public.country ON ((city.country_id = country.country_id)));
 
 
-ALTER TABLE public.staff_list OWNER TO postgres;
+ALTER TABLE public.staff_list OWNER TO replica_user;
 
 --
--- Name: payment_p2022_01; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_01; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_01 FOR VALUES FROM ('2022-01-01 00:00:00+00') TO ('2022-02-01 00:00:00+00');
 
 
 --
--- Name: payment_p2022_02; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_02; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_02 FOR VALUES FROM ('2022-02-01 00:00:00+00') TO ('2022-03-01 00:00:00+00');
 
 
 --
--- Name: payment_p2022_03; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_03; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_03 FOR VALUES FROM ('2022-03-01 00:00:00+00') TO ('2022-04-01 01:00:00+01');
 
 
 --
--- Name: payment_p2022_04; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_04; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_04 FOR VALUES FROM ('2022-04-01 01:00:00+01') TO ('2022-05-01 01:00:00+01');
 
 
 --
--- Name: payment_p2022_05; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_05; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_05 FOR VALUES FROM ('2022-05-01 01:00:00+01') TO ('2022-06-01 01:00:00+01');
 
 
 --
--- Name: payment_p2022_06; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_06; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_06 FOR VALUES FROM ('2022-06-01 01:00:00+01') TO ('2022-07-01 01:00:00+01');
 
 
 --
--- Name: payment_p2022_07; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_07; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_07 FOR VALUES FROM ('2022-07-01 01:00:00+01') TO ('2022-08-01 01:00:00+01');
 
 
 --
--- Name: payment_p2022_08; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_08; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_08 FOR VALUES FROM ('2022-08-01 00:00:00+00') TO ('2022-09-01 00:00:00+00');
 
 --
--- Name: payment_p2022_09; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_09; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_09 FOR VALUES FROM ('2022-09-01 00:00:00+00') TO ('2022-10-01 00:00:00+00');
 
 --
--- Name: payment_p2022_10; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_10; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_10 FOR VALUES FROM ('2022-10-01 00:00:00+00') TO ('2022-11-01 00:00:00+00');
 
 --
--- Name: payment_p2022_11; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_11; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_11 FOR VALUES FROM ('2022-11-01 00:00:00+00') TO ('2022-12-01 00:00:00+00');
 
 --
--- Name: payment_p2022_12; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2022_12; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2022_12 FOR VALUES FROM ('2022-12-01 00:00:00+00') TO ('2023-01-01 00:00:00+00');
 
 --
--- Name: payment_p2023_01; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_01; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_01 FOR VALUES FROM ('2023-01-01 00:00:00+00') TO ('2023-02-01 00:00:00+00');
 
 --
--- Name: payment_p2023_02; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_02; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_02 FOR VALUES FROM ('2023-02-01 00:00:00+00') TO ('2023-03-01 00:00:00+00');
 
 --
--- Name: payment_p2023_03; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_03; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_03 FOR VALUES FROM ('2023-03-01 00:00:00+00') TO ('2023-04-01 00:00:00+00');
 
 --
--- Name: payment_p2023_04; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_04; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_04 FOR VALUES FROM ('2023-04-01 00:00:00+00') TO ('2023-05-01 00:00:00+00');
 
 --
--- Name: payment_p2023_05; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_05; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_05 FOR VALUES FROM ('2023-05-01 00:00:00+00') TO ('2023-06-01 00:00:00+00');
 
 --
--- Name: payment_p2023_06; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_06; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_06 FOR VALUES FROM ('2023-06-01 00:00:00+00') TO ('2023-07-01 00:00:00+00');
 
 --
--- Name: payment_p2023_07; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_07; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_07 FOR VALUES FROM ('2023-07-01 00:00:00+00') TO ('2023-08-01 00:00:00+00');
 
 --
--- Name: payment_p2023_08; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_08; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_08 FOR VALUES FROM ('2023-08-01 00:00:00+00') TO ('2023-09-01 00:00:00+00');
 
 --
--- Name: payment_p2023_09; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_09; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_09 FOR VALUES FROM ('2023-09-01 00:00:00+00') TO ('2023-10-01 00:00:00+00');
 
 --
--- Name: payment_p2023_10; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_10; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_10 FOR VALUES FROM ('2023-10-01 00:00:00+00') TO ('2023-11-01 00:00:00+00');
 
 --
--- Name: payment_p2023_11; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_11; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_11 FOR VALUES FROM ('2023-11-01 00:00:00+00') TO ('2023-12-01 00:00:00+00');
 
 --
--- Name: payment_p2023_12; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2023_12; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2023_12 FOR VALUES FROM ('2023-12-01 00:00:00+00') TO ('2024-01-01 00:00:00+00');
 
 --
--- Name: payment_p2024_01; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_01; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_01 FOR VALUES FROM ('2024-01-01 00:00:00+00') TO ('2024-02-01 00:00:00+00');
 
 --
--- Name: payment_p2024_02; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_02; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_02 FOR VALUES FROM ('2024-02-01 00:00:00+00') TO ('2024-03-01 00:00:00+00');
 
 --
--- Name: payment_p2024_03; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_03; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_03 FOR VALUES FROM ('2024-03-01 00:00:00+00') TO ('2024-04-01 00:00:00+00');
 
 --
--- Name: payment_p2024_04; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_04; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_04 FOR VALUES FROM ('2024-04-01 00:00:00+00') TO ('2024-05-01 00:00:00+00');
 
 --
--- Name: payment_p2024_05; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_05; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_05 FOR VALUES FROM ('2024-05-01 00:00:00+00') TO ('2024-06-01 00:00:00+00');
 
 --
--- Name: payment_p2024_06; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_06; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_06 FOR VALUES FROM ('2024-06-01 00:00:00+00') TO ('2024-07-01 00:00:00+00');
 
 --
--- Name: payment_p2024_07; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_07; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_07 FOR VALUES FROM ('2024-07-01 00:00:00+00') TO ('2024-08-01 00:00:00+00');
 
 --
--- Name: payment_p2024_08; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_08; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_08 FOR VALUES FROM ('2024-08-01 00:00:00+00') TO ('2024-09-01 00:00:00+00');
 
 --
--- Name: payment_p2024_09; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_09; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_09 FOR VALUES FROM ('2024-09-01 00:00:00+00') TO ('2024-10-01 00:00:00+00');
 
 --
--- Name: payment_p2024_10; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_10; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_10 FOR VALUES FROM ('2024-10-01 00:00:00+00') TO ('2024-11-01 00:00:00+00');
 
 --
--- Name: payment_p2024_11; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_11; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_11 FOR VALUES FROM ('2024-11-01 00:00:00+00') TO ('2024-12-01 00:00:00+00');
 
 --
--- Name: payment_p2024_12; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2024_12; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2024_12 FOR VALUES FROM ('2024-12-01 00:00:00+00') TO ('2025-01-01 00:00:00+00');
 
 --
--- Name: payment_p2025_01; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_01; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_01 FOR VALUES FROM ('2025-01-01 00:00:00+00') TO ('2025-02-01 00:00:00+00');
 
 --
--- Name: payment_p2025_02; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_02; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_02 FOR VALUES FROM ('2025-02-01 00:00:00+00') TO ('2025-03-01 00:00:00+00');
 
 --
--- Name: payment_p2025_03; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_03; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_03 FOR VALUES FROM ('2025-03-01 00:00:00+00') TO ('2025-04-01 00:00:00+00');
 
 --
--- Name: payment_p2025_04; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_04; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_04 FOR VALUES FROM ('2025-04-01 00:00:00+00') TO ('2025-05-01 00:00:00+00');
 
 --
--- Name: payment_p2025_05; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_05; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_05 FOR VALUES FROM ('2025-05-01 00:00:00+00') TO ('2025-06-01 00:00:00+00');
 
 --
--- Name: payment_p2025_06; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_06; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_06 FOR VALUES FROM ('2025-06-01 00:00:00+00') TO ('2025-07-01 00:00:00+00');
 
 --
--- Name: payment_p2025_07; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_07; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_07 FOR VALUES FROM ('2025-07-01 00:00:00+00') TO ('2025-08-01 00:00:00+00');
 
 --
--- Name: payment_p2025_08; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_08; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_08 FOR VALUES FROM ('2025-08-01 00:00:00+00') TO ('2025-09-01 00:00:00+00');
 
 --
--- Name: payment_p2025_09; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_09; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_09 FOR VALUES FROM ('2025-09-01 00:00:00+00') TO ('2025-10-01 00:00:00+00');
 
 --
--- Name: payment_p2025_10; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_10; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_10 FOR VALUES FROM ('2025-10-01 00:00:00+00') TO ('2025-11-01 00:00:00+00');
 
 --
--- Name: payment_p2025_11; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_11; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_11 FOR VALUES FROM ('2025-11-01 00:00:00+00') TO ('2025-12-01 00:00:00+00');
 
 --
--- Name: payment_p2025_12; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2025_12; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2025_12 FOR VALUES FROM ('2025-12-01 00:00:00+00') TO ('2026-01-01 00:00:00+00');
 
 --
--- Name: payment_p2026_01; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2026_01; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2026_01 FOR VALUES FROM ('2026-01-01 00:00:00+00') TO ('2026-02-01 00:00:00+00');
 
 --
--- Name: payment_p2026_02; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2026_02; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2026_02 FOR VALUES FROM ('2026-02-01 00:00:00+00') TO ('2026-03-01 00:00:00+00');
 
 --
--- Name: payment_p2026_03; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2026_03; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2026_03 FOR VALUES FROM ('2026-03-01 00:00:00+00') TO ('2026-04-01 00:00:00+00');
 
 --
--- Name: payment_p2026_04; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2026_04; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2026_04 FOR VALUES FROM ('2026-04-01 00:00:00+00') TO ('2026-05-01 00:00:00+00');
 
 --
--- Name: payment_p2026_05; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2026_05; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2026_05 FOR VALUES FROM ('2026-05-01 00:00:00+00') TO ('2026-06-01 00:00:00+00');
 
 --
--- Name: payment_p2026_06; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2026_06; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2026_06 FOR VALUES FROM ('2026-06-01 00:00:00+00') TO ('2026-07-01 00:00:00+00');
 
 --
--- Name: payment_p2026_07; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: payment_p2026_07; Type: TABLE ATTACH; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_p2026_07 FOR VALUES FROM ('2026-07-01 00:00:00+00') TO ('2026-08-01 00:00:00+00');
 
 --
--- Name: actor actor_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: actor actor_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.actor
@@ -2237,7 +2237,7 @@ ALTER TABLE ONLY public.actor
 
 
 --
--- Name: address address_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: address address_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.address
@@ -2245,7 +2245,7 @@ ALTER TABLE ONLY public.address
 
 
 --
--- Name: category category_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: category category_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.category
@@ -2253,7 +2253,7 @@ ALTER TABLE ONLY public.category
 
 
 --
--- Name: city city_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: city city_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.city
@@ -2261,7 +2261,7 @@ ALTER TABLE ONLY public.city
 
 
 --
--- Name: country country_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: country country_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.country
@@ -2269,7 +2269,7 @@ ALTER TABLE ONLY public.country
 
 
 --
--- Name: customer customer_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: customer customer_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.customer
@@ -2277,7 +2277,7 @@ ALTER TABLE ONLY public.customer
 
 
 --
--- Name: film_actor film_actor_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: film_actor film_actor_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.film_actor
@@ -2285,7 +2285,7 @@ ALTER TABLE ONLY public.film_actor
 
 
 --
--- Name: film_category film_category_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: film_category film_category_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.film_category
@@ -2293,7 +2293,7 @@ ALTER TABLE ONLY public.film_category
 
 
 --
--- Name: film_embedding film_embedding_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: film_embedding film_embedding_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.film_embedding
@@ -2301,7 +2301,7 @@ ALTER TABLE ONLY public.film_embedding
 
 
 --
--- Name: film film_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: film film_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.film
@@ -2309,7 +2309,7 @@ ALTER TABLE ONLY public.film
 
 
 --
--- Name: inventory inventory_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: inventory inventory_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.inventory
@@ -2317,7 +2317,7 @@ ALTER TABLE ONLY public.inventory
 
 
 --
--- Name: language language_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: language language_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.language
@@ -2325,7 +2325,7 @@ ALTER TABLE ONLY public.language
 
 
 --
--- Name: rental rental_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: rental rental_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.rental
@@ -2333,7 +2333,7 @@ ALTER TABLE ONLY public.rental
 
 
 --
--- Name: staff staff_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: staff staff_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.staff
@@ -2341,7 +2341,7 @@ ALTER TABLE ONLY public.staff
 
 
 --
--- Name: store store_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: store store_pkey; Type: CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.store
@@ -2349,385 +2349,385 @@ ALTER TABLE ONLY public.store
 
 
 --
--- Name: film_fulltext_idx; Type: INDEX; Schema: public; Owner: postgres
+-- Name: film_fulltext_idx; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX film_fulltext_idx ON public.film USING gist (fulltext);
 
 
 --
--- Name: idx_actor_last_name; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_actor_last_name; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_actor_last_name ON public.actor USING btree (last_name);
 
 
 --
--- Name: idx_fk_address_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_address_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_address_id ON public.customer USING btree (address_id);
 
 
 --
--- Name: idx_fk_city_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_city_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_city_id ON public.address USING btree (city_id);
 
 
 --
--- Name: idx_fk_country_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_country_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_country_id ON public.city USING btree (country_id);
 
 
 --
--- Name: idx_fk_film_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_film_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_film_id ON public.film_actor USING btree (film_id);
 
 
 --
--- Name: film_embedding_embedding_hnsw_idx; Type: INDEX; Schema: public; Owner: postgres
+-- Name: film_embedding_embedding_hnsw_idx; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX film_embedding_embedding_hnsw_idx ON public.film_embedding USING hnsw (embedding public.vector_cosine_ops);
 
 
 --
--- Name: idx_fk_inventory_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_inventory_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_inventory_id ON public.rental USING btree (inventory_id);
 
 
 --
--- Name: idx_fk_language_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_language_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_language_id ON public.film USING btree (language_id);
 
 
 --
--- Name: idx_fk_original_language_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_original_language_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_original_language_id ON public.film USING btree (original_language_id);
 
 
 --
--- Name: idx_fk_payment_p2022_01_customer_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_01_customer_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_01_customer_id ON public.payment_p2022_01 USING btree (customer_id);
 
 
 --
--- Name: idx_fk_payment_p2022_01_staff_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_01_staff_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_01_staff_id ON public.payment_p2022_01 USING btree (staff_id);
 
 
 --
--- Name: idx_fk_payment_p2022_02_customer_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_02_customer_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_02_customer_id ON public.payment_p2022_02 USING btree (customer_id);
 
 
 --
--- Name: idx_fk_payment_p2022_02_staff_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_02_staff_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_02_staff_id ON public.payment_p2022_02 USING btree (staff_id);
 
 
 --
--- Name: idx_fk_payment_p2022_03_customer_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_03_customer_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_03_customer_id ON public.payment_p2022_03 USING btree (customer_id);
 
 
 --
--- Name: idx_fk_payment_p2022_03_staff_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_03_staff_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_03_staff_id ON public.payment_p2022_03 USING btree (staff_id);
 
 
 --
--- Name: idx_fk_payment_p2022_04_customer_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_04_customer_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_04_customer_id ON public.payment_p2022_04 USING btree (customer_id);
 
 
 --
--- Name: idx_fk_payment_p2022_04_staff_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_04_staff_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_04_staff_id ON public.payment_p2022_04 USING btree (staff_id);
 
 
 --
--- Name: idx_fk_payment_p2022_05_customer_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_05_customer_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_05_customer_id ON public.payment_p2022_05 USING btree (customer_id);
 
 
 --
--- Name: idx_fk_payment_p2022_05_staff_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_05_staff_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_05_staff_id ON public.payment_p2022_05 USING btree (staff_id);
 
 
 --
--- Name: idx_fk_payment_p2022_06_customer_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_06_customer_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_06_customer_id ON public.payment_p2022_06 USING btree (customer_id);
 
 
 --
--- Name: idx_fk_payment_p2022_06_staff_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_payment_p2022_06_staff_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_payment_p2022_06_staff_id ON public.payment_p2022_06 USING btree (staff_id);
 
 
 --
--- Name: idx_fk_store_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_fk_store_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_fk_store_id ON public.customer USING btree (store_id);
 
 
 --
--- Name: idx_last_name; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_last_name; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_last_name ON public.customer USING btree (last_name);
 
 
 --
--- Name: idx_store_id_film_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_store_id_film_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_store_id_film_id ON public.inventory USING btree (store_id, film_id);
 
 
 --
--- Name: idx_title; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_title; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX idx_title ON public.film USING btree (title);
 
 
 --
--- Name: idx_unq_manager_staff_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_unq_manager_staff_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE UNIQUE INDEX idx_unq_manager_staff_id ON public.store USING btree (manager_staff_id);
 
 
 --
--- Name: idx_unq_rental_rental_date_inventory_id_customer_id; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_unq_rental_rental_date_inventory_id_customer_id; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE UNIQUE INDEX idx_unq_rental_rental_date_inventory_id_customer_id ON public.rental USING btree (rental_date, inventory_id, customer_id);
 
 
 --
--- Name: payment_p2022_01_customer_id_idx; Type: INDEX; Schema: public; Owner: postgres
+-- Name: payment_p2022_01_customer_id_idx; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX payment_p2022_01_customer_id_idx ON public.payment_p2022_01 USING btree (customer_id);
 
 
 --
--- Name: payment_p2022_02_customer_id_idx; Type: INDEX; Schema: public; Owner: postgres
+-- Name: payment_p2022_02_customer_id_idx; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX payment_p2022_02_customer_id_idx ON public.payment_p2022_02 USING btree (customer_id);
 
 
 --
--- Name: payment_p2022_03_customer_id_idx; Type: INDEX; Schema: public; Owner: postgres
+-- Name: payment_p2022_03_customer_id_idx; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX payment_p2022_03_customer_id_idx ON public.payment_p2022_03 USING btree (customer_id);
 
 
 --
--- Name: payment_p2022_04_customer_id_idx; Type: INDEX; Schema: public; Owner: postgres
+-- Name: payment_p2022_04_customer_id_idx; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX payment_p2022_04_customer_id_idx ON public.payment_p2022_04 USING btree (customer_id);
 
 
 --
--- Name: payment_p2022_05_customer_id_idx; Type: INDEX; Schema: public; Owner: postgres
+-- Name: payment_p2022_05_customer_id_idx; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX payment_p2022_05_customer_id_idx ON public.payment_p2022_05 USING btree (customer_id);
 
 
 --
--- Name: payment_p2022_06_customer_id_idx; Type: INDEX; Schema: public; Owner: postgres
+-- Name: payment_p2022_06_customer_id_idx; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE INDEX payment_p2022_06_customer_id_idx ON public.payment_p2022_06 USING btree (customer_id);
 
 
 --
--- Name: rental_category; Type: INDEX; Schema: public; Owner: postgres
+-- Name: rental_category; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE UNIQUE INDEX rental_category ON public.rental_by_category USING btree (category);
 
 
 --
--- Name: customer_uuid_key; Type: INDEX; Schema: public; Owner: postgres
+-- Name: customer_uuid_key; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE UNIQUE INDEX customer_uuid_key ON public.customer USING btree (uuid);
 
 
 --
--- Name: rental_uuid_key; Type: INDEX; Schema: public; Owner: postgres
+-- Name: rental_uuid_key; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE UNIQUE INDEX rental_uuid_key ON public.rental USING btree (uuid);
 
 
 --
--- Name: payment_uuid_key; Type: INDEX; Schema: public; Owner: postgres
+-- Name: payment_uuid_key; Type: INDEX; Schema: public; Owner: replica_user
 --
 
 CREATE UNIQUE INDEX payment_uuid_key ON public.payment USING btree (uuid, payment_date);
 
 
 --
--- Name: film film_fulltext_trigger; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: film film_fulltext_trigger; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER film_fulltext_trigger BEFORE INSERT OR UPDATE ON public.film FOR EACH ROW EXECUTE FUNCTION tsvector_update_trigger('fulltext', 'pg_catalog.english', 'title', 'description');
 
 
 --
--- Name: actor last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: actor last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.actor FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: address last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: address last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.address FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: category last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: category last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.category FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: city last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: city last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.city FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: country last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: country last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.country FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: customer last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: customer last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.customer FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: film last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: film last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.film FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: film_actor last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: film_actor last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.film_actor FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: film_category last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: film_category last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.film_category FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: film_embedding last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: film_embedding last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.film_embedding FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: inventory last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: inventory last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.inventory FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: language last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: language last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.language FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: rental last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: rental last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.rental FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: staff last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: staff last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.staff FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: store last_updated; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: store last_updated; Type: TRIGGER; Schema: public; Owner: replica_user
 --
 
 CREATE TRIGGER last_updated BEFORE UPDATE ON public.store FOR EACH ROW EXECUTE FUNCTION public.last_updated();
 
 
 --
--- Name: address address_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: address address_city_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.address
@@ -2735,7 +2735,7 @@ ALTER TABLE ONLY public.address
 
 
 --
--- Name: city city_country_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: city city_country_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.city
@@ -2743,7 +2743,7 @@ ALTER TABLE ONLY public.city
 
 
 --
--- Name: customer customer_address_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: customer customer_address_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.customer
@@ -2751,7 +2751,7 @@ ALTER TABLE ONLY public.customer
 
 
 --
--- Name: customer customer_store_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: customer customer_store_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.customer
@@ -2759,7 +2759,7 @@ ALTER TABLE ONLY public.customer
 
 
 --
--- Name: film_actor film_actor_actor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: film_actor film_actor_actor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.film_actor
@@ -2767,7 +2767,7 @@ ALTER TABLE ONLY public.film_actor
 
 
 --
--- Name: film_actor film_actor_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: film_actor film_actor_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.film_actor
@@ -2775,7 +2775,7 @@ ALTER TABLE ONLY public.film_actor
 
 
 --
--- Name: film_category film_category_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: film_category film_category_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.film_category
@@ -2783,7 +2783,7 @@ ALTER TABLE ONLY public.film_category
 
 
 --
--- Name: film_category film_category_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: film_category film_category_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.film_category
@@ -2791,7 +2791,7 @@ ALTER TABLE ONLY public.film_category
 
 
 --
--- Name: film_embedding film_embedding_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: film_embedding film_embedding_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.film_embedding
@@ -2799,7 +2799,7 @@ ALTER TABLE ONLY public.film_embedding
 
 
 --
--- Name: film film_language_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: film film_language_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.film
@@ -2807,7 +2807,7 @@ ALTER TABLE ONLY public.film
 
 
 --
--- Name: film film_original_language_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: film film_original_language_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.film
@@ -2815,7 +2815,7 @@ ALTER TABLE ONLY public.film
 
 
 --
--- Name: inventory inventory_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: inventory inventory_film_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.inventory
@@ -2823,7 +2823,7 @@ ALTER TABLE ONLY public.inventory
 
 
 --
--- Name: inventory inventory_store_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: inventory inventory_store_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.inventory
@@ -2831,7 +2831,7 @@ ALTER TABLE ONLY public.inventory
 
 
 --
--- Name: payment_p2022_01 payment_p2022_01_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_01 payment_p2022_01_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_01
@@ -2839,7 +2839,7 @@ ALTER TABLE ONLY public.payment_p2022_01
 
 
 --
--- Name: payment_p2022_01 payment_p2022_01_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_01 payment_p2022_01_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_01
@@ -2847,7 +2847,7 @@ ALTER TABLE ONLY public.payment_p2022_01
 
 
 --
--- Name: payment_p2022_01 payment_p2022_01_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_01 payment_p2022_01_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_01
@@ -2855,7 +2855,7 @@ ALTER TABLE ONLY public.payment_p2022_01
 
 
 --
--- Name: payment_p2022_02 payment_p2022_02_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_02 payment_p2022_02_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_02
@@ -2863,7 +2863,7 @@ ALTER TABLE ONLY public.payment_p2022_02
 
 
 --
--- Name: payment_p2022_02 payment_p2022_02_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_02 payment_p2022_02_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_02
@@ -2871,7 +2871,7 @@ ALTER TABLE ONLY public.payment_p2022_02
 
 
 --
--- Name: payment_p2022_02 payment_p2022_02_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_02 payment_p2022_02_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_02
@@ -2879,7 +2879,7 @@ ALTER TABLE ONLY public.payment_p2022_02
 
 
 --
--- Name: payment_p2022_03 payment_p2022_03_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_03 payment_p2022_03_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_03
@@ -2887,7 +2887,7 @@ ALTER TABLE ONLY public.payment_p2022_03
 
 
 --
--- Name: payment_p2022_03 payment_p2022_03_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_03 payment_p2022_03_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_03
@@ -2895,7 +2895,7 @@ ALTER TABLE ONLY public.payment_p2022_03
 
 
 --
--- Name: payment_p2022_03 payment_p2022_03_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_03 payment_p2022_03_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_03
@@ -2903,7 +2903,7 @@ ALTER TABLE ONLY public.payment_p2022_03
 
 
 --
--- Name: payment_p2022_04 payment_p2022_04_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_04 payment_p2022_04_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_04
@@ -2911,7 +2911,7 @@ ALTER TABLE ONLY public.payment_p2022_04
 
 
 --
--- Name: payment_p2022_04 payment_p2022_04_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_04 payment_p2022_04_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_04
@@ -2919,7 +2919,7 @@ ALTER TABLE ONLY public.payment_p2022_04
 
 
 --
--- Name: payment_p2022_04 payment_p2022_04_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_04 payment_p2022_04_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_04
@@ -2927,7 +2927,7 @@ ALTER TABLE ONLY public.payment_p2022_04
 
 
 --
--- Name: payment_p2022_05 payment_p2022_05_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_05 payment_p2022_05_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_05
@@ -2935,7 +2935,7 @@ ALTER TABLE ONLY public.payment_p2022_05
 
 
 --
--- Name: payment_p2022_05 payment_p2022_05_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_05 payment_p2022_05_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_05
@@ -2943,7 +2943,7 @@ ALTER TABLE ONLY public.payment_p2022_05
 
 
 --
--- Name: payment_p2022_05 payment_p2022_05_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_05 payment_p2022_05_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_05
@@ -2951,7 +2951,7 @@ ALTER TABLE ONLY public.payment_p2022_05
 
 
 --
--- Name: payment_p2022_06 payment_p2022_06_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_06 payment_p2022_06_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_06
@@ -2959,7 +2959,7 @@ ALTER TABLE ONLY public.payment_p2022_06
 
 
 --
--- Name: payment_p2022_06 payment_p2022_06_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_06 payment_p2022_06_rental_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_06
@@ -2967,7 +2967,7 @@ ALTER TABLE ONLY public.payment_p2022_06
 
 
 --
--- Name: payment_p2022_06 payment_p2022_06_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: payment_p2022_06 payment_p2022_06_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.payment_p2022_06
@@ -2975,7 +2975,7 @@ ALTER TABLE ONLY public.payment_p2022_06
 
 
 --
--- Name: rental rental_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: rental rental_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.rental
@@ -2983,7 +2983,7 @@ ALTER TABLE ONLY public.rental
 
 
 --
--- Name: rental rental_inventory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: rental rental_inventory_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.rental
@@ -2991,7 +2991,7 @@ ALTER TABLE ONLY public.rental
 
 
 --
--- Name: rental rental_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: rental rental_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.rental
@@ -2999,7 +2999,7 @@ ALTER TABLE ONLY public.rental
 
 
 --
--- Name: staff staff_address_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: staff staff_address_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.staff
@@ -3007,7 +3007,7 @@ ALTER TABLE ONLY public.staff
 
 
 --
--- Name: staff staff_store_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: staff staff_store_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.staff
@@ -3015,7 +3015,7 @@ ALTER TABLE ONLY public.staff
 
 
 --
--- Name: store store_address_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: store store_address_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: replica_user
 --
 
 ALTER TABLE ONLY public.store
@@ -3023,7 +3023,7 @@ ALTER TABLE ONLY public.store
 
 
 --
--- Name: SCHEMA public; Type: ACL; Schema: -; Owner: postgres
+-- Name: SCHEMA public; Type: ACL; Schema: -; Owner: replica_user
 --
 
 REVOKE USAGE ON SCHEMA public FROM PUBLIC;
@@ -3031,5 +3031,5 @@ GRANT ALL ON SCHEMA public TO PUBLIC;
 
 
 --
--- PostgreSQL database dump complete
+-- replica_userQL database dump complete
 --

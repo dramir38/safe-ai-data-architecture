@@ -36,7 +36,7 @@ services:
   #  env_file:
   #    - replicator.env
   #  environment:
-  #    REP_DB: postgres://Replica_User:secretpassword@db:5432/Replica/Replica?sslmode=require
+  #    REP_DB: postgres://replica_user:secretpassword@db:5432/Replica/Replica?sslmode=require
   #    MAIN_DB: postgres://postgres:secretpassword@db:5432/pagila/pagila?sslmode=require
   #  depends_on:
   #    - source_db
@@ -65,7 +65,7 @@ services:
     image: pgvector/pgvector:0.8.6-pg18
     environment:
       POSTGRES_DB: Replica
-      POSTGRES_USER: Replica_User
+      POSTGRES_USER: replica_user
       POSTGRES_PASSWORD: secretpassword
     volumes:
       - ./db_REPLICA/init:/docker-entrypoint-initdb.d
