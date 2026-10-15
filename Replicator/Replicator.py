@@ -5,6 +5,8 @@ import FastAPI # for UI/other python programs
 import psycopg # for postgresql
 import os
 
+app = FastAPI()  # KEEP THIS HERE FOR REASONS
+
 # establish functions for replication
 def User_Replicate_Database():
 
@@ -54,6 +56,43 @@ maindb.close()
 #
 
 
+
+
+"""OK START HERE FOR REPLICATION LOGIC"""
+
+with (maindb.cursor() as maincur, repdb.cursor() as repcur):
+
+    repcur.execute("DROP SCHEMA public CASCADE; "
+                   "CREATE SCHEMA public;"
+                   "CREATE EXTENSION IF NOT EXISTS vector;")
+
+    maincur.execute("SELECT * FROM users")
+
+
+    maincur.execute("""
+        SELECT c.relname,
+               a.attname,
+               format_type(a.atttypid, a.atttypmod),
+               a.attnotnull
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        JOIN pg_attribute a ON a.attrelid = c.oid
+        WHERE n.nspname = 'public'
+          AND c.relkind IN ('r', 'p')      -- ordinary and partitioned tables
+          AND NOT c.relispartition         -- exclude the partitions themselves
+          AND a.attnum > 0                 -- skip system columns
+          AND NOT a.attisdropped           -- skip dropped columns
+          AND a.attgenerated = ''          -- skip generated columns (e.g. film.length_hours)
+        ORDER BY c.relname, a.attnum
+    """)
+    rows = cur.fetchall()
+
+# group into {table: [(column, type, not_null), ...]}
+schema = {}
+for table, col, typ, notnull in rows:
+    schema.setdefault(table, []).append((col, typ, notnull))
+
+tables = list(schema)   # plain list of table names
 
 
 
