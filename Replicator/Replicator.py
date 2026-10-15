@@ -12,13 +12,17 @@ def User_Replicate_Database():
 
     return
 
-def Manager_Replicate_Database():
+def Complete_Replicate_Database():
+
+    """SELECT table_name
+FROM information_schema.tables
+WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
+  AND table_type = 'BASE TABLE';
+"""
 
     return
 
-def Admin_Replicate_Database():
 
-    return
 
 # establish connection to both databases
 repdb = psycopg.connect(os.environ["REP_DB"])
@@ -33,29 +37,19 @@ match user_role:
     case user_role == "user":
         User_Replicate_Database()
     case user_role == "manager":
-        Manager_Replicate_Database()
+        Complete_Replicate_Database()
     case user_role == "admin":
-        Admin_Replicate_Database()
+        Complete_Replicate_Database()
 
 # close db connections
 repdb.close()
 maindb.close()
 
 
-"""___ SQLITE STUFF ___"""
-#define user roles
-#create default admin user account
+# should i keep tables and refresh data, or should i rebuild database completely from scratch?
+# should i have a database per user role or a singular replicated instance?
 
-"""___ AUTHENTICATION STUFF ___"""
-#create account creation flow
-#create account authentication flow
-
-"""___ REPLICATION STUFF ___"""
-#create replication rules
-#create replication flow
-#
-
-
+#BUILDING: 1. tables, 2. types, 3. columns, 4. data
 
 
 """OK START HERE FOR REPLICATION LOGIC"""
@@ -102,5 +96,30 @@ tables = list(schema)   # plain list of table names
 if __name__ == '__main__':
 
     print("hello world") # this is so my ide isnt mad at the syntax
+
+    #TEST REFRESH REQUEST HERE
+
+    # establish connection to both databases
+    repdb = psycopg.connect(os.environ["REP_DB"])
+    maindb = psycopg.connect(os.environ["MAIN_DB"])
+
+    """
+    repdb.cursor().execute("SQL HERE")
+    maindb.cursor().execute("SQL HERE")
+    """
+
+
+    # decide which replication function to use based on user role in update request
+    match user_role:
+        case user_role == "user":
+            User_Replicate_Database()
+        case user_role == "manager":
+            Complete_Replicate_Database()
+        case user_role == "admin":
+            Complete_Replicate_Database()
+
+    # close db connections
+    repdb.close()
+    maindb.close()
 
 pass
