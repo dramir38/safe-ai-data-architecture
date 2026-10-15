@@ -68,6 +68,7 @@ services:
       POSTGRES_USER: Replica_User
       POSTGRES_PASSWORD: secretpassword
     volumes:
+      - ./db_REPLICA/init:/docker-entrypoint-initdb.d
       - db-replica-data:/var/lib/postgresql
     ports:
       - "8001:5432"
