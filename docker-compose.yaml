@@ -41,6 +41,8 @@ services:
   #  depends_on:
   #    - source_db
   #    - dest_db
+  #  ports:
+  #    - "8003:8003"
   #  networks:
   #    - main-net
   #    - db-isolated-net

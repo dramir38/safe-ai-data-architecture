@@ -1,17 +1,19 @@
 
 
-FROM
+FROM python:3.12-slim
 
-WORKDIR
+WORKDIR /app
 
-COPY
-RUN pip install "psycopg[binary]" && pip install "fastapi[standard]"
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-COPY
+COPY . .
 
-COPY
+# run as a non-root user - IMPORTANT FOR SECURITY
+RUN useradd --create-home appuser
+USER appuser
 
-CMD ["]
+CMD ["uvicorn", "replicator:app", "--host", "0.0.0.0", "--port", "8003"]
 
 
 
