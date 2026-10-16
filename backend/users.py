@@ -1,6 +1,10 @@
 import secrets
 import string
+import sqlite3
+from datetime import datetime, timezone
 
+from contextlib import closing
+from sqlite_db import get_connection
 
 # generates a random first time password
 def generate_password() -> str:
@@ -12,40 +16,169 @@ def generate_password() -> str:
     )
 
 # allows a user to change their password
-def change_password(username: str, old_password: str, new_password: str) -> None:
-    raise NotImplementedError
+def change_password(username: str, password_hash: str) -> None:
+    with closing(get_connection()) as conn:
+        with conn:
+            cursor = conn.execute(
+                """
+                UPDATE users
+                SET password_hash = ?, updated_at = ?
+                WHERE username = ? AND is_active = 1
+                """,
+                (
+                    password_hash,
+                    datetime.now(timezone.utc).isoformat(),
+                    username
+                )
+            )
+
+            if cursor.rowcount == 0:
+                raise ValueError("User not found or inactive.")
 
 # checks if a username is in the database
 def verify_user(username: str) -> bool:
-    # To do: Check whether the username exists in the db
-    raise NotImplementedError
+    with closing(get_connection()) as conn:
+        cursor = conn.execute(
+            """
+            SELECT 1 FROM users
+            WHERE username = ? AND is_active = 1
+            """,
+            (username,)
+        )
 
-# retrieves hashed password for the associated user from the db
+        return cursor.fetchone() is not None
+
+def get_user(user_id: int) -> str | None:
+    with closing(get_connection()) as conn:
+        cursor = conn.execute(
+            """
+            SELECT username FROM users
+            WHERE user_id = ? AND is_active = 1
+            """,
+            (user_id,)
+        )
+
+        row = cursor.fetchone()
+
+        if row is None:
+            return None
+
+        return row["username"]
+
+# Retrieves the stored password hash for an active user
 def get_password_hash(username: str) -> str | None:
-    # To do: retrieve password hash from the db
-    raise NotImplementedError
+    with closing(get_connection()) as conn:
+        cursor = conn.execute(
+            """
+            SELECT password_hash FROM users
+            WHERE username = ? AND is_active = 1
+            """,
+            (username,)
+        )
+        row = cursor.fetchone()
+        if row is None:
+            return None
+
+        return row["password_hash"]
 
 # retrieves user's role from the db
 def get_user_role(username: str) -> str | None:
-    # To do: retrieve user role from the db
-    raise NotImplementedError
+    with closing(get_connection()) as conn:
+        cursor = conn.execute(
+            """
+            SELECT role FROM users
+            WHERE username = ? AND is_active = 1
+            """,
+            (username,)
+        )
+        row = cursor.fetchone()
+        if row is None:
+            return None
 
-# allows an ADMIN to change user roles
-def change_user_role(current_role: str, new_role: str) -> None:
-    raise NotImplementedError
+        return row["role"]
 
-# allows an ADMIN to add a new user to the db
+# Allows an ADMIN to change user roles
+def change_user_role(username: str, new_role: str) -> None:
+    # Validate requested role
+    if new_role not in ("user", "manager", "admin"):
+        raise ValueError("Invalid user role.")
+
+    with closing(get_connection()) as conn:
+        with conn:
+            cursor = conn.execute(
+                """
+                UPDATE users
+                SET role = ?, updated_at = ?
+                WHERE username = ? AND is_active = 1
+                """,
+                (
+                    new_role,
+                    datetime.now(timezone.utc).isoformat(),
+                    username
+                )
+            )
+
+            if cursor.rowcount == 0:
+                raise ValueError("User not found or inactive.")
+
+# Allows an ADMIN to add a new user to the db
 def add_user(username: str, hashed_password: str, user_role: str) -> None:
-    # Check for duplicate usernames
-    # Insert user information into db
-    raise NotImplementedError
+    # Validate username
+    username = username.strip()
+
+    if not username:
+        raise ValueError("Username cannot be empty.")
+
+    # Validate assigned role
+    if user_role not in ("user", "manager", "admin"):
+        raise ValueError("Invalid user role.")
+
+    # Generate timestamps
+    now = datetime.now(timezone.utc).isoformat()
+
+    try:
+        with closing(get_connection()) as conn:
+            with conn:
+                conn.execute(
+                    """
+                    INSERT INTO users
+                    (username, password_hash, role, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (username, hashed_password, user_role, now, now)
+                )
+
+    except sqlite3.IntegrityError as error:
+        if "users.username" in str(error):
+            raise ValueError("User already exists.") from error
+        raise
 
 # allows an ADMIN to delete a user
 def delete_user(username: str) -> None:
-    # deletes a selected user
-    raise NotImplementedError
+    with closing(get_connection()) as conn:
+        with conn:
+            cursor = conn.execute(
+                """
+                UPDATE users
+                SET is_active = 0, updated_at = ?
+                WHERE username = ? AND is_active = 1
+                """,
+                (datetime.now(timezone.utc).isoformat(), username,)
+            )
+            if cursor.rowcount == 0:
+                raise ValueError("User not found or inactive.")
 
-# allows an ADMIN or MANAGER to view all users in the database
-def get_users() -> str:
-    # returns all users and their role
-    raise NotImplementedError
+# Allows an ADMIN or MANAGER to view all users in the database
+def get_users() -> list[dict]:
+    with closing(get_connection()) as conn:
+        cursor = conn.execute(
+            """
+            SELECT user_id, username, role, is_active
+            FROM users
+            ORDER BY username
+            """
+        )
+
+        rows = cursor.fetchall()
+
+        return [dict(row) for row in rows]

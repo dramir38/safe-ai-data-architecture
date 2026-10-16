@@ -5,16 +5,52 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     depends_on:
-      - db
+      - agent
+    environment:
+      AI_AGENT_URL: http://agent:8000
+    stdin_open: true
+    tty: true
+    ports:
+      - "127.0.0.1:8003:8003"
+    volumes:
+      - backend-sqlite-data:/app/data
+    networks:
+      - main-net
+
+  agent: # Agent Python script service
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      REPLICA_db: postgres://Replica_User:secretpassword@db:5432/Replica
+    depends_on:
       - ollama
     stdin_open: true
     tty: true
     ports:
       - "8000:8000"
+    networks:
+      - main-net
 
+  #replicator: # this will fail if you try to build it its not done yet
+  #  build: .
+  #  env_file:
+  #    - replicator.env
+  #  environment:
+  #    REP_DB: postgres://replica_user:secretpassword@db:5432/Replica/Replica?sslmode=require
+  #    MAIN_DB: postgres://postgres:secretpassword@db:5432/pagila/pagila?sslmode=require
+  #  depends_on:
+  #    - source_db
+  #    - dest_db
+  #  ports:
+  #    - "8003:8003"
+  #  networks:
+  #    - main-net
+  #    - db-isolated-net
                                                 # ___ MAIN DATABASE STACK ___
   db: # Main PGVector (Postgres with special libraries) database service
-    image: pgvector/pgvector:0.8.6-pg18 #LOOK INTO THIS
+    image: pgvector/pgvector:0.8.6-pg18
     environment:
       POSTGRES_DB: pagila
       POSTGRES_USER: postgres
@@ -24,6 +60,22 @@ services:
       - db-data:/var/lib/postgresql
     ports:
       - "5432:5432"
+    networks:
+      - db-isolated-net
+
+  db_REPLICA: # Main PGVector (Postgres with special libraries) database service
+    image: pgvector/pgvector:0.8.6-pg18
+    environment:
+      POSTGRES_DB: Replica
+      POSTGRES_USER: replica_user
+      POSTGRES_PASSWORD: secretpassword
+    volumes:
+      - ./db_REPLICA/init:/docker-entrypoint-initdb.d
+      - db-replica-data:/var/lib/postgresql
+    ports:
+      - "8001:5432"
+    networks:
+      - main-net
 
                                                   # ___ MAIN AI STACK ___
   ollama: # Ollama AI wrapper service
@@ -38,6 +90,8 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - main-net
 
   ollama-pull: # Qwen 2.5 AI Model installer service
     image: ollama/ollama:latest
@@ -47,24 +101,16 @@ services:
     environment:
       OLLAMA_HOST: "ollama:11434"
     entrypoint: [ "ollama", "pull", "qwen2.5-coder:1.5b" ]
-
-  agent: # Agent Python script service
-    build:
-      context: .
-      dockerfile: agent/Dockerfile
-    environment:
-      DATABASE_URL: postgres://postgres:secretpassword@db:5432/pagila
-      OLLAMA_HOST: http://ollama:11434
-    depends_on:
-      - db
-      - ollama
-    stdin_open: true
-    tty: true
-    ports:
-      - "8000:8000"
-
+    networks:
+      - main-net
 
 
 volumes:
   db-data:
+  db-replica-data:
   ollama-data:
+  backend-sqlite-data:
+
+networks:
+  main-net:
+  db-isolated-net:
