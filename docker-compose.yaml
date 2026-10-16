@@ -11,7 +11,9 @@ services:
     stdin_open: true
     tty: true
     ports:
-      - "8003:8003"
+      - "127.0.0.1:8003:8003"
+    volumes:
+      - backend-sqlite-data:/app/data
     networks:
       - main-net
 
@@ -107,6 +109,7 @@ volumes:
   db-data:
   db-replica-data:
   ollama-data:
+  backend-sqlite-data:
 
 networks:
   main-net:

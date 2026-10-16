@@ -38,26 +38,28 @@ This project focus on creating AI safety tools for models that interact with sen
 - **To connect to Replica DB directly:** '<span style="color:lightgreen">docker exec -it safe-ai-data-architecture-db_REPLICA-1 psql -U replica_user -d Replica</span>'
 - **To connect to Agent chat directly:** '<span style="color:lightgreen">docker exec -it safe-ai-data-architecture-agent-1 python test_agent.py</span>'
 - **To connect to UI with backend directly:** '<span style="color:lightgreen">
-- Step 1 (only the first time) Initialize the database: In terminal, python backend/sqlite_db.py You should see a new folder called data with application.db this is what you want.
-- Step 2 (only the first time) Initialize admin credentials: In terminal, python backend/seed_admin.py. Add username and password in terminal.
-- Step 3 Start the application: In terminal, python backend/main.py
-- Step 4: In terminal, click http://0.0.0.0:8003 or paste in browser
 - 
-- Current Admin Control Interface: http://0.0.0.0:8003/docs
-- 
+- Step 1 build and start the container: docker compose up --build -d --no-deps backend
+- Step 2 (first time only) initialize SQLite: docker compose exec backend python sqlite_db.py
+- Step 3 (first time only) create admin creds: docker compose exec backend python seed_admin.py
+- Step 4 access the app: 
+- UI: http://localhost:8003
+- API/Admin controls: http://localhost:8003/docs
+
+
 - First login as admin
 - Go to /api/login, click try it out, enter credentials, and click execute
 - You will see code 200 as well as 
-- {authenticated: true, username: (your created usernamed), role: admin}
--
+- {authenticated: true, username: admin, role: admin}
+
 - Logging out
 - Go to /api/logout, try it out, then execute. You do not have to enter anything.
-- 
+
 - Create a user account (you must have admin credentials)
 - Go to /api/add_user, click try it out on the right. In the edit value field, replace string with a username and, if you like, change the role, then click execute
 - You will see code 200 as well as:
 - {"status": "success","response": "User created successfully. First-time password is WbSe#0W-!aM."}
-- 
+
 - Change user role (you must have admin credentials)
 - Go to /api/change_user_role, click try it out on the right. In the edit value field, change strings to username and role. Execute.
 - You will see code 200 indicating success.
