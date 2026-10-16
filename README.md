@@ -39,7 +39,7 @@ This project focus on creating AI safety tools for models that interact with sen
 - **To connect to Agent chat directly:** '<span style="color:lightgreen">docker exec -it safe-ai-data-architecture-agent-1 python test_agent.py</span>'
 - **To connect to UI with backend directly:** '<span style="color:lightgreen">
 - 
-- Step 1 build and start the container: docker compose up --build -d --no-deps backend
+- Step 1 build and start the container: docker compose up --build -d backend
 - Step 2 (first time only) initialize SQLite: docker compose exec backend python sqlite_db.py
 - Step 3 (first time only) create admin creds: docker compose exec backend python seed_admin.py
 - Step 4 access the app: 
