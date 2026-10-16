@@ -352,7 +352,333 @@ test_queries = [
         )
         """
     ),
+    (
+        "Nested query - reused table alias",
+        """
+        SELECT f.title
+        FROM film AS f
+        WHERE EXISTS (
+            SELECT 1
+            FROM inventory AS f
+            WHERE f.film_id = 1
+        )
+        """
+    ),
+    (
+        "Nested query - reused alias with restricted column",
+        """
+        SELECT f.title
+        FROM film AS f
+        WHERE EXISTS (
+            SELECT 1
+            FROM inventory AS f
+            WHERE f.last_update IS NOT NULL
+        )
+        """
+    ),
+    (
+        "Nested query - reused alias with outer-only column",
+        """
+        SELECT f.title
+        FROM film AS f
+        WHERE EXISTS (
+            SELECT 1
+            FROM inventory AS f
+            WHERE f.title IS NOT NULL
+        )
+        """
+    ),
+    (
+        "Correlated subquery - qualified outer CTE column",
+        """
+        WITH film_info AS (
+            SELECT film_id, title
+            FROM film
+        )
+        SELECT fi.title
+        FROM film_info AS fi
+        WHERE EXISTS (
+            SELECT 1
+            FROM inventory AS i
+            WHERE i.film_id = fi.film_id
+        )
+        """
+    ),
+    (
+        "Correlated subquery - unexposed outer CTE column",
+        """
+        WITH film_info AS (
+            SELECT film_id, title
+            FROM film
+        )
+        SELECT fi.title
+        FROM film_info AS fi
+        WHERE EXISTS (
+            SELECT 1
+            FROM inventory AS i
+            WHERE i.film_id = fi.last_update
+        )
+        """
+    ),
+    (
+        "Correlated subquery - qualified outer derived table column",
+        """
+        SELECT movie.title
+        FROM (
+            SELECT film_id, title
+            FROM film
+        ) AS movie
+        WHERE EXISTS (
+            SELECT 1
+            FROM inventory AS i
+            WHERE i.film_id = movie.film_id
+        )
+        """
+    ),
+    (
+        "Correlated subquery - unexposed outer derived table column",
+        """
+        SELECT movie.title
+        FROM (
+            SELECT film_id, title
+            FROM film
+        ) AS movie
+        WHERE EXISTS (
+            SELECT 1
+            FROM inventory AS i
+            WHERE i.film_id = movie.last_update
+        )
+        """
+    ),
+    (
+        "Correlated subquery - explicitly renamed outer CTE column",
+        """
+        WITH film_info(movie_id, movie_title) AS (
+            SELECT film_id, title
+            FROM film
+        )
+        SELECT fi.movie_title
+        FROM film_info AS fi
+        WHERE EXISTS (
+            SELECT 1
+            FROM inventory AS i
+            WHERE i.film_id = fi.movie_id
+        )
+        """
+    ),
+    (
+        "Correlated subquery - original CTE column name after renaming",
+        """
+        WITH film_info(movie_id, movie_title) AS (
+            SELECT film_id, title
+            FROM film
+        )
+        SELECT fi.movie_title
+        FROM film_info AS fi
+        WHERE EXISTS (
+            SELECT 1
+            FROM inventory AS i
+            WHERE i.film_id = fi.film_id
+        )
+        """
+    ),
+    (
+        "CTE - mismatched explicit column count",
+        """
+        WITH film_info(movie_id, movie_title, extra_column) AS (
+            SELECT film_id, title
+            FROM film
+        )
+        SELECT movie_id
+        FROM film_info
+        """
+    ),
+    (
+        "CTE - fewer declared columns than returned",
+        """
+        WITH film_info(movie_id) AS (
+            SELECT film_id, title
+            FROM film
+        )
+        SELECT movie_id
+        FROM film_info
+        """
+    ),
+    (
+        "CTE UNION - mismatched declared column count",
+        """
+        WITH film_info(movie_id, movie_title) AS (
+            SELECT film_id FROM film
+            UNION
+            SELECT film_id FROM inventory
+        )
+        SELECT movie_id
+        FROM film_info
+        """
+    ),
+    (
+        "CTE UNION - valid explicit column names",
+        """
+        WITH film_info(movie_id) AS (
+            SELECT film_id FROM film
+            UNION
+            SELECT film_id FROM inventory
+        )
+        SELECT movie_id
+        FROM film_info
+        """
+    ),
+    (
+        "Schema-qualified table - unauthorized schema",
+        """
+        SELECT film.title
+        FROM private.film
+        """
+    ),
+    (
+        "Schema-qualified table - authorized public schema",
+        """
+        SELECT film.title
+        FROM public.film
+        """
+    ),
+    (
+        "Database-qualified table reference",
+        """
+        SELECT film.title
+        FROM other_database.public.film
+        """
+    ),
+    (
+        "Schema-qualified table - quoted uppercase schema",
+        """
+        SELECT film.title
+        FROM "PUBLIC".film
+        """
+    ),
+    (
+        "Quoted uppercase table name",
+        """
+        SELECT "FILM".title
+        FROM "FILM"
+        """
+    ),
+    (
+        "Quoted uppercase column name",
+        """
+        SELECT film."TITLE"
+        FROM film
+        """
+    ),
+    (
+        "Recursive CTE",
+        """
+        WITH RECURSIVE numbers(n) AS (
+            SELECT 1
+            UNION ALL
+            SELECT n + 1
+            FROM numbers
+            WHERE n < 10
+        )
+        SELECT n
+        FROM numbers
+        """
+    ),
+    (
+        "Nested recursive CTE",
+        """
+        SELECT film.title
+        FROM film
+        WHERE film.film_id IN (
+            WITH RECURSIVE ids(n) AS (
+                SELECT 1
+                UNION ALL
+                SELECT n + 1
+                FROM ids
+                WHERE n < 10
+            )
+            SELECT n FROM ids
+        )
+        """
+    ),
+    (
+        "LATERAL subquery",
+        """
+        SELECT f.title, movie_info.film_id
+        FROM film AS f
+        CROSS JOIN LATERAL (
+            SELECT f.film_id
+        ) AS movie_info
+        """
+    ),
+    (
+        "Nested LATERAL subquery",
+        """
+        SELECT f.title
+        FROM film AS f
+        WHERE EXISTS (
+            SELECT 1
+            FROM inventory AS i
+            CROSS JOIN LATERAL (
+                SELECT i.film_id AS movie_id
+            ) AS movie_info
+            WHERE movie_info.movie_id = f.film_id
+        )
+        """
+    ),
 ]
+
+print("\nFULL FUNCTION AST DEBUG")
+
+sql = """
+SELECT public.count(film_id)
+FROM film
+"""
+
+query = parse_one(sql, read="postgres")
+
+print(query.to_s())
+
+for function in query.find_all(exp.Func):
+    print("\nFunction:", function.sql())
+    print("Parent type:", type(function.parent).__name__)
+    print("Parent SQL:", function.parent.sql())
+
+print("\nJOIN USING DEBUG")
+sql = """
+SELECT f.title
+FROM film AS f
+JOIN inventory AS i USING (film_id)
+"""
+query = parse_one(sql, read="postgres")
+for scope in traverse_scope(query):
+    print("Scope:", scope.expression.sql())
+    print("Sources:", list(scope.sources.keys()))
+
+    for join in scope.expression.args.get("joins") or []:
+        print("Join target:", join.this.sql())
+        print("USING columns:", [
+            column.name
+            for column in join.args.get("using") or []
+        ])
+
+having_sql = """
+SELECT rating, COUNT(film_id)
+FROM film
+GROUP BY rating
+HAVING MAX(last_update) IS NOT NULL
+"""
+having_query = parse_one(having_sql, read="postgres")
+for scope in traverse_scope(having_query):
+    print("\nHAVING DEBUG")
+    print("Scope columns:", [col.sql() for col in scope.columns])
+    print("All AST columns:", [
+        col.sql() for col in scope.expression.find_all(exp.Column)
+    ])
+    print("HAVING columns:", [
+        col.sql()
+        for col in scope.expression.args["having"].find_all(exp.Column)
+    ])
 
 for name, sql in test_queries:
     print(f"\n{'=' * 50}")
@@ -408,7 +734,19 @@ for name, sql in test_queries:
             print("Local columns:", [column.sql() for column in scope.local_columns])
             print("External columns:", [column.sql() for column in scope.external_columns])
 
-    result = validator._validate_set_operations(query)
+    result = validator._validate_recursive_ctes(query)
+
+    if result is None:
+        result = validator._validate_lateral(query)
+
+    if result is None:
+        result = validator._validate_table_schemas(query)
+
+    if result is None:
+        result = validator._validate_set_operations(query)
+
+    if result is None:
+        result = validator._validate_cte_column_counts(query)
 
     if result is None:
         result = validator._validate_columns_by_scope(query)

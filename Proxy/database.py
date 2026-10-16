@@ -33,4 +33,3 @@ class DatabaseExecutor:
                     "row_count": len(rows),
                     "truncated": truncated
                 }
-

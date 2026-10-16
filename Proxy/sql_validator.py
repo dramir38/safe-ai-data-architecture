@@ -127,6 +127,22 @@ class SQLValidator:
             "min",
             "max"
         }
+        self.allowed_cast_types = {
+            "TEXT",
+            "VARCHAR",
+            "CHAR",
+            "INT",
+            "BIGINT",
+            "SMALLINT",
+            "DECIMAL",
+            "NUMERIC",
+            "FLOAT",
+            "DOUBLE",
+            "BOOLEAN",
+            "DATE",
+            "TIMESTAMP",
+            "TIMESTAMPTZ"
+        }
         self.max_requested_limit = 1000 #CHANGE LATERRRRRR
 
     def _get_cte_info(self, query):
@@ -449,12 +465,165 @@ class SQLValidator:
 
         for function in query.find_all(exp.Func):
 
+            # Reject schema-qualified function calls.
+            # SQLGlot represents public.count(...) as a Dot
+            # containing a function expression.
+            if isinstance(function.parent, exp.Dot):
+                return ValidationResult(
+                    False,
+                    "Schema-qualified function calls are not allowed.",
+                    tables=sorted(referenced_tables)
+                )
+
             # EXISTS is a SQL predicate, not a user-callable
             # function. Its subquery is validated separately
             # by the other security checks.
             if isinstance(function, exp.Exists):
                 continue
+            # Allow PostgreSQL type casts.
+            # Referenced columns are checked separately by the column validator.
+            if isinstance(function, exp.Cast):
 
+                target_type = function.args.get("to")
+
+                if not isinstance(target_type, exp.DataType):
+                    return ValidationResult(
+                        False,
+                        "Unsupported cast target type.",
+                        tables=sorted(referenced_tables)
+                    )
+
+                type_name = str(target_type.this).upper()
+
+                if isinstance(target_type.this, exp.DataType.Type):
+                    type_name = target_type.this.name.upper()
+
+                if type_name not in self.allowed_cast_types:
+                    return ValidationResult(
+                        False,
+                        f"Cast to type '{type_name}' is not allowed.",
+                        tables=sorted(referenced_tables)
+                    )
+                # Restrict explicit VARCHAR cast lengths.
+                if type_name in {"VARCHAR", "CHAR"}:
+
+                    parameters = target_type.args.get("expressions") or []
+
+                    if parameters:
+
+                        # Only permit one numeric length parameter.
+                        if len(parameters) != 1:
+                            return ValidationResult(
+                                False,
+                                "VARCHAR must have exactly one length parameter.",
+                                tables=sorted(referenced_tables)
+                            )
+
+                        parameter = parameters[0]
+
+                        # SQLGlot wraps type parameters in DataTypeParam.
+                        if not isinstance(parameter, exp.DataTypeParam):
+                            return ValidationResult(
+                                False,
+                                "Unsupported VARCHAR length parameter.",
+                                tables=sorted(referenced_tables)
+                            )
+
+                        length_expression = parameter.this
+
+                        if (
+                                not isinstance(length_expression, exp.Literal)
+                                or length_expression.is_string
+                        ):
+                            return ValidationResult(
+                                False,
+                                "VARCHAR length must be an integer literal.",
+                                tables=sorted(referenced_tables)
+                            )
+
+                        try:
+                            length = int(length_expression.this)
+                        except (TypeError, ValueError):
+                            return ValidationResult(
+                                False,
+                                "Invalid VARCHAR length.",
+                                tables=sorted(referenced_tables)
+                            )
+
+                        if not 1 <= length <= 255:
+                            return ValidationResult(
+                                False,
+                                "VARCHAR cast length must be between 1 and 255.",
+                                tables=sorted(referenced_tables)
+                            )
+                # Restrict NUMERIC and DECIMAL precision and scale.
+                if type_name in {"NUMERIC", "DECIMAL"}:
+
+                    parameters = target_type.args.get("expressions") or []
+
+                    if parameters:
+
+                        if len(parameters) not in (1, 2):
+                            return ValidationResult(
+                                False,
+                                "NUMERIC requires one or two parameters.",
+                                tables=sorted(referenced_tables)
+                            )
+
+                        values = []
+
+                        for parameter in parameters:
+
+                            if not isinstance(parameter, exp.DataTypeParam):
+                                return ValidationResult(
+                                    False,
+                                    "Unsupported NUMERIC parameter.",
+                                    tables=sorted(referenced_tables)
+                                )
+
+                            literal = parameter.this
+
+                            if (
+                                    not isinstance(literal, exp.Literal)
+                                    or literal.is_string
+                                    or not literal.this.isdigit()
+                            ):
+                                return ValidationResult(
+                                    False,
+                                    "NUMERIC parameters must be integer literals.",
+                                    tables=sorted(referenced_tables)
+                                )
+
+                            values.append(int(literal.this))
+
+                        precision = values[0]
+                        scale = values[1] if len(values) == 2 else 0
+
+                        if not 1 <= precision <= 38:
+                            return ValidationResult(
+                                False,
+                                "NUMERIC precision must be between 1 and 38.",
+                                tables=sorted(referenced_tables)
+                            )
+
+                        if not 0 <= scale <= precision:
+                            return ValidationResult(
+                                False,
+                                "NUMERIC scale must be between 0 and precision.",
+                                tables=sorted(referenced_tables)
+                            )
+                # Reject unexpected parameters on all other allowed cast types.
+                if type_name not in {"VARCHAR", "CHAR", "NUMERIC", "DECIMAL"}:
+
+                    parameters = target_type.args.get("expressions") or []
+
+                    if parameters:
+                        return ValidationResult(
+                            False,
+                            f"Cast to type '{type_name}' does not allow parameters.",
+                            tables=sorted(referenced_tables)
+                        )
+                continue
             if isinstance(function, exp.Anonymous):
                 function_name = function.name.lower()
             else:
@@ -471,47 +640,103 @@ class SQLValidator:
 
     def _validate_limit(self, query, referenced_tables):
 
-        limit = query.args.get("limit")
+        # Check LIMIT clauses in every query scope,
+        # including CTEs and derived tables.
+        for operation in query.walk():
 
-        # No explicit LIMIT is okay.
-        # The execution layer will enforce the hard result cap later.
-        if limit is None:
-            return None
+            if not isinstance(operation, (exp.Select, exp.SetOperation)):
+                continue
 
-        limit_expression = limit.expression
+            limit = operation.args.get("limit")
 
-        # Fail closed if the LIMIT is not a simple numeric literal.
-        if not isinstance(limit_expression, exp.Literal):
-            return ValidationResult(
-                False,
-                "LIMIT must be a numeric literal.",
-                tables=sorted(referenced_tables)
-            )
+            if limit is None:
+                continue
 
-        try:
-            limit_value = int(limit_expression.this)
+            limit_expression = limit.expression
 
-        except (TypeError, ValueError):
-            return ValidationResult(
-                False,
-                "LIMIT must be a valid integer.",
-                tables=sorted(referenced_tables)
-            )
+            # Require a simple integer literal.
+            if not isinstance(limit_expression, exp.Literal):
+                return ValidationResult(
+                    False,
+                    "LIMIT must be a numeric literal.",
+                    tables=sorted(referenced_tables)
+                )
 
-        if limit_value <= 0:
-            return ValidationResult(
-                False,
-                "LIMIT must be greater than zero.",
-                tables=sorted(referenced_tables)
-            )
+            try:
+                limit_value = int(limit_expression.this)
 
-        if limit_value > self.max_requested_limit:
-            return ValidationResult(
-                False,
-                f"LIMIT {limit_value} exceeds the maximum allowed "
-                f"limit of {self.max_requested_limit}.",
-                tables=sorted(referenced_tables)
-            )
+            except (TypeError, ValueError):
+                return ValidationResult(
+                    False,
+                    "LIMIT must be a valid integer.",
+                    tables=sorted(referenced_tables)
+                )
+
+            if limit_value <= 0:
+                return ValidationResult(
+                    False,
+                    "LIMIT must be greater than zero.",
+                    tables=sorted(referenced_tables)
+                )
+
+            if limit_value > self.max_requested_limit:
+                return ValidationResult(
+                    False,
+                    f"LIMIT {limit_value} exceeds the maximum allowed "
+                    f"limit of {self.max_requested_limit}.",
+                    tables=sorted(referenced_tables)
+                )
+
+        return None
+
+    def _validate_offset(self, query, referenced_tables):
+
+        max_offset = 1000
+
+        for operation in query.walk():
+
+            if not isinstance(operation, (exp.Select, exp.SetOperation)):
+                continue
+
+            offset = operation.args.get("offset")
+
+            if offset is None:
+                continue
+
+            offset_expression = offset.expression
+
+            # Require a simple integer literal.
+            if not isinstance(offset_expression, exp.Literal):
+                return ValidationResult(
+                    False,
+                    "OFFSET must be a numeric literal.",
+                    tables=sorted(referenced_tables)
+                )
+
+            try:
+                offset_value = int(offset_expression.this)
+
+            except (TypeError, ValueError):
+                return ValidationResult(
+                    False,
+                    "OFFSET must be a valid integer.",
+                    tables=sorted(referenced_tables)
+                )
+
+            if offset_value < 0:
+                return ValidationResult(
+                    False,
+                    "OFFSET cannot be negative.",
+                    tables=sorted(referenced_tables)
+                )
+
+            if offset_value > max_offset:
+                return ValidationResult(
+                    False,
+                    f"OFFSET {offset_value} exceeds the maximum allowed "
+                    f"offset of {max_offset}.",
+                    tables=sorted(referenced_tables)
+                )
 
         return None
 
@@ -526,8 +751,25 @@ class SQLValidator:
             )
 
         for scope in scopes:
+            columns_to_check = list(scope.columns)
 
-            for column in scope.columns:
+            # SQLGlot may omit HAVING columns from scope.columns.
+            having = scope.expression.args.get("having")
+
+            if having is not None:
+                for column in having.find_all(exp.Column):
+
+                    # Skip columns belonging to nested queries.
+                    # Those columns are validated in their own scopes.
+                    nearest_query = column.find_ancestor(exp.Query)
+
+                    if nearest_query is not scope.expression:
+                        continue
+
+                    if column not in columns_to_check:
+                        columns_to_check.append(column)
+
+            for column in columns_to_check:
 
                 column_name = column.name
                 table_reference = column.table
@@ -650,13 +892,15 @@ class SQLValidator:
             for expression in query_expression.expressions
         }
 
-        cte = source.expression.parent
+        parent = source.expression.parent
 
-        if isinstance(cte, exp.CTE):
-            cte_alias = cte.args.get("alias")
+        # Explicit column aliases override SELECT output names
+        # for both CTEs and derived tables.
+        if isinstance(parent, (exp.CTE, exp.Subquery)):
+            source_alias = parent.args.get("alias")
 
-            if cte_alias is not None:
-                declared_columns = cte_alias.args.get("columns") or []
+            if source_alias is not None:
+                declared_columns = source_alias.args.get("columns") or []
 
                 if declared_columns:
                     output_columns = {
@@ -665,6 +909,122 @@ class SQLValidator:
                     }
 
         return output_columns
+
+    def _validate_duplicate_output_columns(self, query):
+        for scope in traverse_scope(query):
+            expression = scope.expression
+
+            # Set operations expose the left query's column names.
+            while isinstance(expression, exp.SetOperation):
+                expression = expression.left
+
+            if not isinstance(expression, exp.Select):
+                continue
+
+            # Only check CTEs and derived tables.
+            parent = scope.expression.parent
+
+            if not isinstance(parent, (exp.CTE, exp.Subquery)):
+                continue
+
+            output_names = [
+                item.alias_or_name
+                for item in expression.expressions
+            ]
+
+            # Explicit column lists override SELECT output names
+            # for both CTEs and derived tables.
+            if isinstance(parent, (exp.CTE, exp.Subquery)):
+                source_alias = parent.args.get("alias")
+
+                if source_alias is not None:
+                    declared = source_alias.args.get("columns") or []
+
+                    if declared:
+                        output_names = [col.name for col in declared]
+
+            # Reject duplicate exposed names.
+            if len(output_names) != len(set(output_names)):
+                return ValidationResult(
+                    False,
+                    "CTE or derived table exposes duplicate column names."
+                )
+
+        return None
+
+    def _validate_cte_column_counts(self, query):
+        for cte in query.find_all(exp.CTE):
+
+            alias = cte.args.get("alias")
+            declared_columns = alias.args.get("columns") or []
+
+            if not declared_columns:
+                continue
+
+            cte_query = cte.this
+
+            while isinstance(cte_query, exp.SetOperation):
+                cte_query = cte_query.left
+
+            if not isinstance(cte_query, exp.Select):
+                return ValidationResult(
+                    False,
+                    "Unsupported CTE query structure."
+                )
+
+            actual_count = len(cte_query.expressions)
+            declared_count = len(declared_columns)
+
+            if declared_count != actual_count:
+                return ValidationResult(
+                    False,
+                    f"CTE '{alias.this.name}' declares {declared_count} "
+                    f"columns but returns {actual_count}."
+                )
+
+        return None
+
+    def _validate_table_schemas(self, query):
+
+        for table in query.find_all(exp.Table):
+
+            schema = table.db
+            catalog = table.catalog
+
+            if catalog:
+                return ValidationResult(
+                    False,
+                    f"Database-qualified references are not allowed: '{table.sql()}'."
+                )
+
+            if schema and schema != "public":
+                return ValidationResult(
+                    False,
+                    f"Schema '{schema}' is not allowed."
+                )
+
+        return None
+
+    def _validate_recursive_ctes(self, query):
+
+        for with_clause in query.find_all(exp.With):
+            if with_clause.args.get("recursive"):
+                return ValidationResult(
+                    False,
+                    "Recursive CTEs are not allowed."
+                )
+
+        return None
+
+    def _validate_lateral(self, query):
+
+        if query.find(exp.Lateral):
+            return ValidationResult(
+                False,
+                "LATERAL queries are not allowed."
+            )
+
+        return None
 
     def _validate_set_operations(self, query):
         for operation in query.find_all(exp.SetOperation):
@@ -747,6 +1107,75 @@ class SQLValidator:
             f"Column '{column_name}' could not be resolved."
         )
 
+    def _validate_join_using(self, query):
+        for scope in traverse_scope(query):
+            from_clause = scope.expression.args.get("from_")
+
+            if from_clause is None:
+                continue
+
+            left_alias = from_clause.this.alias_or_name
+            joined_aliases = [left_alias]
+
+            for join in scope.expression.args.get("joins") or []:
+                right_alias = join.this.alias_or_name
+                using_columns = join.args.get("using") or []
+
+                for column in using_columns:
+                    column_name = column.name
+
+                    # Validate the right-hand source.
+                    right_source = scope.sources.get(right_alias)
+
+                    if right_source is None:
+                        return ValidationResult(
+                            False,
+                            f"Could not resolve JOIN source '{right_alias}'."
+                        )
+
+                    if not self._source_exposes_column(right_source, column_name):
+                        return ValidationResult(
+                            False,
+                            f"Column '{column_name}' is not allowed "
+                            f"in JOIN USING for source '{right_alias}'."
+                        )
+
+                    # Find the preceding sources that contain this column.
+                    left_matches = []
+
+                    for alias in joined_aliases:
+                        source = scope.sources.get(alias)
+
+                        if source is None:
+                            return ValidationResult(
+                                False,
+                                f"Could not resolve JOIN source '{alias}'."
+                            )
+
+                        if self._source_contains_column(source, column_name):
+                            left_matches.append((alias, source))
+
+                    # The preceding join result must contain the column.
+                    if not left_matches:
+                        return ValidationResult(
+                            False,
+                            f"Column '{column_name}' was not found "
+                            "in the preceding JOIN sources."
+                        )
+
+                    # Every matching source must be authorized.
+                    for alias, source in left_matches:
+                        if not self._source_exposes_column(source, column_name):
+                            return ValidationResult(
+                                False,
+                                f"Column '{column_name}' is not allowed "
+                                f"in JOIN USING for source '{alias}'."
+                            )
+
+                joined_aliases.append(right_alias)
+
+        return None
+
     def validate(self, sql: str) -> ValidationResult:
 
         # ------------------------------------------
@@ -823,9 +1252,62 @@ class SQLValidator:
                     "SQL locking clauses are not allowed."
                 )
 
+        # Reject SELECT INTO statements, including nested queries.
+        # PostgreSQL SELECT INTO can create a new table.
+        for select in query.find_all(exp.Select):
+
+            if select.args.get("into") is not None:
+                return ValidationResult(
+                    False,
+                    "SELECT INTO statements are not allowed."
+                )
         # ------------------------------------------
         # 5. Discover query structure
         # ------------------------------------------
+
+        # ------------------------------------------
+        # Reject recursive CTEs
+        # ------------------------------------------
+
+        result = self._validate_recursive_ctes(query)
+
+        if result is not None:
+            return result
+
+        # Reject LATERAL queries
+        result = self._validate_lateral(query)
+
+        if result is not None:
+            return result
+
+        # Reject unauthorized schemas and database-qualified references
+        result = self._validate_table_schemas(query)
+
+        if result is not None:
+            return result
+
+        # JOIN USING CHECK
+        result = self._validate_join_using(query)
+        if result is not None:
+            return result
+
+        # Validate UNION, INTERSECT, and EXCEPT column counts
+        result = self._validate_set_operations(query)
+
+        if result is not None:
+            return result
+
+        # Validate explicitly declared CTE column counts
+        result = self._validate_cte_column_counts(query)
+
+        if result is not None:
+            return result
+
+        # Reject duplicate CTE and derived-table output names.
+        result = self._validate_duplicate_output_columns(query)
+
+        if result is not None:
+            return result
 
         cte_names, cte_output_columns = (
             self._get_cte_info(query)
@@ -872,23 +1354,29 @@ class SQLValidator:
         # 8. Column security
         # ------------------------------------------
 
+        # New scope-aware column validation
+        result = self._validate_columns_by_scope(query)
+
+        if result is not None:
+            return result
+
         # Check physical table columns within each SELECT scope.
-        result = self._validate_physical_columns_by_scope(query)
-
-        if result:
-            return result
-
-        # Existing column validation.
-        result = self._validate_columns(
-            query,
-            referenced_tables,
-            table_aliases,
-            cte_output_columns,
-            subquery_output_columns
-        )
-
-        if result:
-            return result
+        # result = self._validate_physical_columns_by_scope(query)
+        #
+        # if result:
+        #     return result
+        #
+        # # Existing column validation.
+        # result = self._validate_columns(
+        #     query,
+        #     referenced_tables,
+        #     table_aliases,
+        #     cte_output_columns,
+        #     subquery_output_columns
+        # )
+        #
+        # if result:
+        #     return result
 
         # ------------------------------------------
         # 9. Function security
@@ -912,6 +1400,18 @@ class SQLValidator:
         )
 
         if result:
+            return result
+
+        # ------------------------------------------
+        # OFFSET security
+        # ------------------------------------------
+
+        result = self._validate_offset(
+            query,
+            referenced_tables
+        )
+
+        if result is not None:
             return result
 
         # ------------------------------------------
