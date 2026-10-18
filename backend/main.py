@@ -1,16 +1,31 @@
 # API endpoints, request validation, orchestration, responses
 import uvicorn
-from fastapi import FastAPI, HTTPException, Response, Cookie, Depends
+import sqlite3
+from fastapi import FastAPI, HTTPException, Response, Cookie, Depends, Query
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from contextlib import asynccontextmanager
 
-from users import generate_password, change_password, get_user, verify_user, get_password_hash, get_user_role, change_user_role, add_user
+from users import generate_password, change_password, get_user_id, get_password_hash, delete_user, get_user_role, change_user_role, add_user
 from auth import password_match, hash_password, verify_password
 from ai import generate_sql, explain_results
 from security import validate_and_execute_sql
 from sessions import create_session, get_session, revoke_session, cleanup_expired_sessions
+from audit import log_event, get_audit_logs
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    # Runs when the backend starts
+    cleanup_expired_sessions()
+
+    yield
+
+    # Runs when the backend shuts down
+    # Nothing needed here yet
+
+app = FastAPI(lifespan=lifespan)
 
 class TokenRequest(BaseModel):
     access_token: str
@@ -40,6 +55,9 @@ class ChangeRoleRequest(BaseModel):
 class NewUserRequest(BaseModel):
     username: str
     role: str = "user"
+
+class DeleteUserRequest(BaseModel):
+    username: str
 
 
 def get_current_user(session: str | None = Cookie(default=None)) -> dict:
@@ -101,36 +119,46 @@ def me(current_user: dict = Depends(get_current_user)):
 @app.post("/api/login")
 def login(request: LoginRequest, response: Response):
 
-    # Check whether username exists
-    if not verify_user(request.username):
+    # Step 1: Retrieve the user's ID
+    user_id = get_user_id(request.username)
+
+    # Step 2: Retrieve password hash for active users
+    password_hash = (
+        get_password_hash(request.username)
+        if user_id is not None
+        else None
+    )
+
+    # Step 3: Verify credentials
+    if not password_hash or not verify_password(request.password, password_hash):
+
+        log_event(
+            event_type="login",
+            status="failed",
+            user_id=user_id,
+            reason="Invalid credentials."
+        )
+
         raise HTTPException(
             status_code=401,
             detail="Invalid username or password."
         )
 
-    # Retrieve stored password hash
-    password_hash = get_password_hash(request.username)
-
-    if not password_hash:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid username or password."
-        )
-
-    # Verify password
-    if not verify_password(request.password, password_hash):
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid username or password."
-        )
-
-    # Create authenticated session
+    # Step 4: Create authenticated session
     token = create_session(request.username)
 
-    # Retrieves the user's assigned role
+    # Step 5: Retrieve assigned role
     user_role = get_user_role(request.username)
 
-    # Return sessions cookie to frontend
+    # Step 6: Record successful authentication
+    log_event(
+        event_type="login",
+        status="success",
+        user_id=user_id,
+        reason="User authenticated successfully."
+    )
+
+    # Step 7: Set session cookie
     response.set_cookie(
         key="session",
         value=token,
@@ -147,16 +175,26 @@ def login(request: LoginRequest, response: Response):
     }
 
 @app.post("/api/logout")
-def logout(
-    response: Response,
-    session: str | None = Cookie(default=None)
-):
+def logout(response: Response, session: str | None = Cookie(default=None)):
 
-    # Revoke the session in SQLite
     if session is not None:
+
+        # Step 1: Identify the user before revoking the session
+        current_session = get_session(session)
+
+        # Step 2: Revoke the session in SQLite
         revoke_session(session)
 
-    # Remove the session cookie from the browser
+        # Step 3: Record successful logout
+        if current_session is not None:
+            log_event(
+                event_type="logout",
+                status="success",
+                user_id=current_session["user_id"],
+                reason="User session revoked."
+            )
+
+    # Step 4: Remove session cookie from browser
     response.delete_cookie(
         key="session",
         path="/"
@@ -171,28 +209,94 @@ def logout(
 @app.post("/api/query")
 def process_query(request: QueryRequest, current_user: dict = Depends(get_current_user)):
 
-    # Step 1: Generate SQL using the AI agent
-    sql_request = generate_sql(request.question)
+    # Step 1: Record the incoming question
+    request_id = log_event(
+        event_type="query_received",
+        status="received",
+        user_id=current_user["user_id"],
+        user_question=request.question
+    )
 
-    # Step 2: Send SQL to the security proxy
+    # Step 2: Generate SQL using the AI agent
+    try:
+        sql_request = generate_sql(request.question)
+    except RuntimeError:
+        log_event(
+            event_type="AI",
+            status="error",
+            user_id=current_user["user_id"],
+            request_id=request_id,
+            reason="AI agent not available"
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="AI agent not available."
+        )
+
+    # Step 3: Record the AI generated SQL statement
+    log_event(
+        event_type="sql_generated",
+        status="success",
+        user_id=current_user["user_id"],
+        request_id=request_id,
+        generated_sql=sql_request
+    )
+
+
+    # Step 4: Send SQL to the security proxy
     # The proxy validates and executes approved queries
-    result = validate_and_execute_sql(sql_request)
+    try:
+        result = validate_and_execute_sql(sql_request)
 
-    # Step 3: Stop if the query is not approved
-    if result.get("status") != "allowed":
+    except RuntimeError:
+        log_event(
+            event_type="security_proxy",
+            status="error",
+            user_id=current_user["user_id"],
+            request_id=request_id,
+            reason="Security proxy unavailable."
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail="Security service unavailable."
+        )
+
+    # Step 5: Record blocked SQL requests
+    if result.get("allowed") is not True:
+        log_event(
+            event_type="security_validation",
+            status="blocked",
+            user_id=current_user["user_id"],
+            request_id=request_id,
+            reason=result.get("reason", "Query blocked."),
+            tables_referenced=result.get("tables")
+        )
+
         return {
             "status": "blocked",
             "response": "Your request was not permitted."
         }
 
-    # Step 4: Ask the AI to explain approved results
+    # Step 6: Record approved SQL requests
+    log_event(
+        event_type="security_validation",
+        status="allowed",
+        user_id=current_user["user_id"],
+        request_id=request_id,
+        reason=result.get("reason"),
+        tables_referenced=result.get("tables"),
+        row_count=result.get("row_count")
+    )
+
+    # Step 7: Ask the AI to explain approved results
     explanation = explain_results(
         request.question,
         result["columns"],
         result["rows"]
     )
 
-    # Step 5: Return everything to the frontend
+    # Step 8: Return everything to the frontend
     return {
         "status": "success",
         "response": explanation,
@@ -207,29 +311,54 @@ def user_change_password(
     current_user: dict = Depends(get_current_user)
 ):
 
-    # Get username from the authenticated session
+    # Get user information from the authenticated session
     username = current_user["username"]
+    user_id = current_user["user_id"]
 
-    # Verify password confirmation
+    # Step 1: Verify password confirmation
     if not password_match(request.new_password, request.confirm_password):
+
+        log_event(
+            event_type="password_change",
+            status="failed",
+            user_id=user_id,
+            reason="New passwords do not match."
+        )
+
         raise HTTPException(
             status_code=400,
             detail="New passwords do not match."
         )
 
-    # Retrieve current password hash
+    # Step 2: Retrieve current password hash
     stored_hash = get_password_hash(username)
 
-    # Verify the user's current password
+    # Step 3: Verify the user's current password
     if not stored_hash or not verify_password(request.old_password, stored_hash):
+
+        log_event(
+            event_type="password_change",
+            status="failed",
+            user_id=user_id,
+            reason="Current password verification failed."
+        )
+
         raise HTTPException(
             status_code=401,
             detail="Invalid credentials."
         )
 
-    # Hash and store the new password
+    # Step 4: Hash and store the new password
     new_hash = hash_password(request.new_password)
     change_password(username, new_hash)
+
+    # Step 5: Record successful password change
+    log_event(
+        event_type="password_change",
+        status="success",
+        user_id=user_id,
+        reason="User password updated successfully."
+    )
 
     return {
         "status": "success",
@@ -238,31 +367,185 @@ def user_change_password(
 
 
 # ADMIN ONLY CONTROLS
-# Add user to database
+# ADMIN ONLY - Add user to database
 @app.post("/api/add_user")
-def admin_new_user(request: NewUserRequest, admin: dict = Depends(require_admin)):
+def admin_new_user(
+    request: NewUserRequest,
+    admin: dict = Depends(require_admin)
+):
 
-    # Generate temporary password
+    # Step 1: Generate temporary password
     password = generate_password()
 
-    # Hash the password
+    # Step 2: Hash the password
     hashed_password = hash_password(password)
 
-    # Save account to database
-    add_user(request.username, hashed_password, request.role)
+    # Step 3: Save account to database
+    try:
+        add_user(request.username, hashed_password, request.role)
 
+    except sqlite3.IntegrityError:
+        log_event(
+            event_type="user_creation",
+            status="failed",
+            user_id=admin["user_id"],
+            reason=f"Account creation rejected for username '{request.username}' due to a database constraint."
+        )
+
+        raise HTTPException(
+            status_code=409,
+            detail="Unable to create user. Username or account details may conflict."
+        )
+
+    # Step 4: Record successful account creation
+    log_event(
+        event_type="user_creation",
+        status="success",
+        user_id=admin["user_id"],
+        reason=f"Created user '{request.username}' with role '{request.role}'."
+    )
+
+    # Step 5: Return temporary password
     return {
         "status": "success",
         "response": f"User created successfully. First-time password is {password}"
     }
 
-# Change user role
+# ADMIN ONLY - Change user role
 @app.post("/api/change_user_role")
-def admin_change_user_role(request: ChangeRoleRequest, admin: dict = Depends(require_admin)):
+def admin_change_user_role(
+    request: ChangeRoleRequest,
+    admin: dict = Depends(require_admin)
+):
+
+    # Step 1: Retrieve the user's current role
+    old_role = get_user_role(request.username)
+
+    # Step 2: Verify the target user exists
+    if old_role is None:
+        log_event(
+            event_type="role_change",
+            status="failed",
+            user_id=admin["user_id"],
+            reason=f"Target user '{request.username}' not found."
+        )
+
+        raise HTTPException(
+            status_code=404,
+            detail="User not found."
+        )
+
+    # Step 3: Validate the requested role
+    if request.role not in ("user", "manager", "admin"):
+        log_event(
+            event_type="role_change",
+            status="failed",
+            user_id=admin["user_id"],
+            reason=f"Invalid role requested for '{request.username}'."
+        )
+
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid user role."
+        )
+
+    # Step 4: Check whether the role is already assigned
+    if old_role == request.role:
+        log_event(
+            event_type="role_change",
+            status="unchanged",
+            user_id=admin["user_id"],
+            reason=f"User '{request.username}' already has role '{old_role}'."
+        )
+
+        return {
+            "status": "success",
+            "response": "User already has the requested role."
+        }
+
+    # Step 5: Update the user's role
     change_user_role(request.username, request.role)
+
+    # Step 6: Record the successful role change
+    log_event(
+        event_type="role_change",
+        status="success",
+        user_id=admin["user_id"],
+        reason=(
+            f"Changed user '{request.username}' "
+            f"from '{old_role}' to '{request.role}'."
+        )
+    )
+
     return {
         "status": "success",
         "response": f"User role changed successfully to {request.role}"
+    }
+
+@app.post("/api/delete_user")
+def admin_delete_user(
+    request: DeleteUserRequest,
+    admin: dict = Depends(require_admin)
+):
+
+    # Step 1: Find the active user
+    target_user_id = get_user_id(request.username)
+
+    # Step 2: Verify the user exists and is active
+    if target_user_id is None:
+        log_event(
+            event_type="user_deletion",
+            status="failed",
+            user_id=admin["user_id"],
+            reason=f"User '{request.username}' not found or inactive."
+        )
+
+        raise HTTPException(
+            status_code=404,
+            detail="User not found."
+        )
+
+    # Step 3: Prevent administrators from deleting themselves
+    if target_user_id == admin["user_id"]:
+        log_event(
+            event_type="user_deletion",
+            status="blocked",
+            user_id=admin["user_id"],
+            reason="Administrator attempted to deactivate their own account."
+        )
+
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot deactivate your own account."
+        )
+
+    # Step 4: Deactivate the account in SQLite
+    delete_user(request.username)
+
+    # Step 5: Record the successful deactivation
+    log_event(
+        event_type="user_deletion",
+        status="success",
+        user_id=admin["user_id"],
+        reason=f"Deactivated user '{request.username}'."
+    )
+
+    return {
+        "status": "success",
+        "response": f"User '{request.username}' deactivated successfully."
+    }
+
+# ADMIN ONLY - Retrieve application audit logs
+@app.get("/api/logs")
+def view_logs(
+    limit: int = Query(default=50, ge=1, le=100),
+    request_id: str | None = None,
+    username: str | None = None,
+    admin: dict = Depends(require_admin)
+):
+    return {
+        "status": "success",
+        "logs": get_audit_logs(limit, request_id, username)
     }
 
 # TEMPORARY: Serve UI through FastAPI.

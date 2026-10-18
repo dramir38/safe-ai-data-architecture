@@ -48,6 +48,19 @@ def verify_user(username: str) -> bool:
 
         return cursor.fetchone() is not None
 
+def get_user_id(username: str) -> int | None:
+    with closing(get_connection()) as conn:
+        row = conn.execute(
+            """
+            SELECT user_id
+            FROM users
+            WHERE username = ? AND is_active = 1
+            """,
+            (username,)
+        ).fetchone()
+
+        return row["user_id"] if row else None
+
 def get_user(user_id: int) -> str | None:
     with closing(get_connection()) as conn:
         cursor = conn.execute(
