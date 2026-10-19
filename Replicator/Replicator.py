@@ -1,9 +1,6 @@
-import sqlite3 # for sqlite
-from unittest import case
-
 import FastAPI # for UI/other python programs
 import psycopg # for postgresql
-import os
+import os, tempfile
 
 app = FastAPI()  # KEEP THIS HERE FOR REASONS
 
@@ -27,6 +24,24 @@ WHERE table_schema NOT IN ('pg_catalog', 'information_schema')
 # establish connection to both databases
 repdb = psycopg.connect(os.environ["REP_DB"])
 maindb = psycopg.connect(os.environ["MAIN_DB"])
+
+
+ # --- phase 1: read the whole database from one snapshot ---
+    maindb.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
+    maindb.read_only = True
+
+    spool = {}
+    with maindb.cursor() as maincur:
+        for table, cols in schema.items():            # cols = non-generated columns only
+            col_sql = sql.SQL(", ").join(sql.Identifier(c[0]) for c in cols)
+            f = tempfile.TemporaryFile()               # lives on disk, deleted automatically
+            query = sql.SQL("COPY (SELECT {} FROM {}) TO STDOUT").format(
+                col_sql, sql.Identifier(table))
+            with maincur.copy(query) as copy:
+                for chunk in copy:
+                    f.write(bytes(chunk))
+            f.seek(0)
+            spool[table] = (f, col_sql)
 
 # receive update request with user role
 

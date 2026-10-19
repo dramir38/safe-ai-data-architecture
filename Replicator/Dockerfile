@@ -13,7 +13,9 @@ COPY . .
 RUN useradd --create-home appuser
 USER appuser
 
+# fix this
 CMD ["uvicorn", "replicator:app", "--host", "0.0.0.0", "--port", "8003"]
+
 
 
 
