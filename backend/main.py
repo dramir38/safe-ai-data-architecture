@@ -1,6 +1,7 @@
 # API endpoints, request validation, orchestration, responses
 import uvicorn
 import sqlite3
+import os
 from fastapi import FastAPI, HTTPException, Response, Cookie, Depends, Query
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -12,18 +13,21 @@ from ai import generate_sql, explain_results
 from security import validate_and_execute_sql
 from sessions import create_session, get_session, revoke_session, cleanup_expired_sessions
 from audit import log_event, get_audit_logs
+from sqlite_db import DB_PATH
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    # Runs when the backend starts
-    cleanup_expired_sessions() # make this conditional, run only if the sqlite database exists. its currently causing an error on initial image build. alex.
+    print("Lifespan startup executed", flush=True)
+
+    if DB_PATH.is_file():
+        print("SQLite found. Running session cleanup.", flush=True)
+        cleanup_expired_sessions()
+    else:
+        print("SQLite not found. Skipping session cleanup.", flush=True)
 
     yield
-
-    # Runs when the backend shuts down
-    # Nothing needed here yet
 
 app = FastAPI(lifespan=lifespan)
 

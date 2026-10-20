@@ -6,6 +6,37 @@ if (!signedInSession || signedInSession.authenticated !== true) {
   throw new Error('Authentication required: redirecting to Safe AI login.');
 }
 
+// Verify the session with the backend when the page loads
+document.documentElement.style.visibility = 'hidden';
+
+fetch('/api/me', {
+  method: 'GET',
+  credentials: 'same-origin',
+  cache: 'no-store'
+})
+.then(response => {
+  if (!response.ok) {
+    // Remove outdated frontend session information
+    sessionStorage.removeItem('safeAiSession');
+    localStorage.removeItem('safeAiSession');
+
+    window.location.replace('login.html');
+    return null;
+  }
+
+  return response.json();
+})
+.then(user => {
+  if (user) {
+    // Backend verified the session
+    document.documentElement.style.visibility = 'visible';
+  }
+})
+.catch(error => {
+  console.error('Session validation failed:', error);
+  window.location.replace('login.html');
+});
+
 
 // Light/dark appearance toggle. Preference is saved locally in this browser.
 const themeToggle = document.getElementById('themeToggle');
@@ -127,9 +158,22 @@ async function sendMessage(text) {
       body: JSON.stringify(payload)
     });
 
-    if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+    // Session expired or user is not authenticated
+    if (response.status === 401) {
+      sessionStorage.removeItem('safeAiSession');
+      localStorage.removeItem('safeAiSession');
+
+      window.location.replace('login.html');
+      return;
+    }
+
+    // Handle other HTTP errors
+    if (!response.ok) {
+      throw new Error(`Request failed: ${response.status}`);
+    }
     const data = await response.json();
     addMessage('assistant', data.response ?? data.message ?? 'The agent returned no response.');
+
   } catch (error) {
     addMessage('assistant', 'The request could not be completed. Please check that the agent service is running and try again.');
     console.error('[Safe AI UI] Backend request failed:', error);
