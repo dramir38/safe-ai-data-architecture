@@ -169,13 +169,15 @@ async function sendMessage(text) {
 
     // Handle other HTTP errors
     if (!response.ok) {
-      throw new Error(`Request failed: ${response.status}`);
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.detail || `Request failed: ${response.status}`);
     }
     const data = await response.json();
     addMessage('assistant', data.response ?? data.message ?? 'The agent returned no response.');
 
   } catch (error) {
-    addMessage('assistant', 'The request could not be completed. Please check that the agent service is running and try again.');
+    addMessage('assistant', 'Your request could not be completed due to a backend processing error. Please try again later.');
     console.error('[Safe AI UI] Backend request failed:', error);
   } finally {
     setLoading(false);
