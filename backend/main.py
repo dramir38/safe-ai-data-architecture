@@ -7,7 +7,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 
-from users import generate_password, change_password, get_user_id, get_password_hash, delete_user, get_user_role, change_user_role, add_user
+from users import (generate_password, change_password, get_user_id,
+get_password_hash, delete_user, get_user_role, change_user_role, add_user, manager_get_users, admin_get_users)
 from auth import password_match, hash_password, verify_password
 from ai import generate_sql, explain_results
 from security import validate_and_execute_sql
@@ -99,12 +100,18 @@ def require_admin(current_user: dict = Depends(get_current_user)) -> dict:
     if current_user["role"] != "admin":
         raise HTTPException(
             status_code=403,
-            detail="Administrator access required."
+            detail="Administrator access is required for this function."
         )
 
     return current_user
 
-
+def require_manager(current_user: dict = Depends(get_current_user)) -> dict:
+    if current_user["role"] not in ("manager", "admin"):
+        raise HTTPException(
+            status_code=403,
+            detail="Manager or administrator access is required for this function."
+        )
+    return current_user
 
 # Check that the backend is running
 @app.get("/api/health")
@@ -371,6 +378,7 @@ def user_change_password(
 
 
 # ADMIN ONLY CONTROLS
+
 # ADMIN ONLY - Add user to database
 @app.post("/api/add_user")
 def admin_new_user(
@@ -415,11 +423,98 @@ def admin_new_user(
         "response": f"User created successfully. First-time password is {password}"
     }
 
-# ADMIN ONLY - Change user role
+# ADMIN ONLY. Deactivates a users account.
+@app.post("/api/delete_user")
+def admin_delete_user(
+    request: DeleteUserRequest,
+    admin: dict = Depends(require_admin)
+):
+
+    # Step 1: Find the active user
+    target_user_id = get_user_id(request.username)
+
+    # Step 2: Verify the user exists and is active
+    if target_user_id is None:
+        log_event(
+            event_type="user_deletion",
+            status="failed",
+            user_id=admin["user_id"],
+            reason=f"User '{request.username}' not found or inactive."
+        )
+
+        raise HTTPException(
+            status_code=404,
+            detail="User not found."
+        )
+
+    # Step 3: Prevent administrators from deleting themselves
+    if target_user_id == admin["user_id"]:
+        log_event(
+            event_type="user_deletion",
+            status="blocked",
+            user_id=admin["user_id"],
+            reason="Administrator attempted to deactivate their own account."
+        )
+
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot deactivate your own account."
+        )
+
+    # Step 4: Deactivate the account in SQLite
+    delete_user(request.username)
+
+    # Step 5: Record the successful deactivation
+    log_event(
+        event_type="user_deletion",
+        status="success",
+        user_id=admin["user_id"],
+        reason=f"Deactivated user '{request.username}'."
+    )
+
+    return {
+        "status": "success",
+        "response": f"User '{request.username}' deactivated successfully."
+    }
+
+# ADMIN ONLY. Retrieve all current and deleted users
+@app.get("/api/get_users_for_admin")
+def get_users_for_admin(
+        admin: dict = Depends(require_admin)
+):
+    current_users = admin_get_users()
+    return current_users
+
+# ADMIN ONLY - Retrieve application audit logs
+@app.get("/api/logs")
+def view_logs(
+    limit: int = Query(default=50, ge=1, le=100),
+    request_id: str | None = None,
+    username: str | None = None,
+    admin: dict = Depends(require_admin)
+):
+    return {
+        "status": "success",
+        "logs": get_audit_logs(limit, request_id, username)
+    }
+
+
+
+# ADMIN AND MANAGER CONTROLS
+
+# ADMIN and MANAGERS ONLY.Retrieve all current users
+@app.get("/api/get_users_for_manager")
+def get_users_for_manager(
+    manager: dict = Depends(require_manager)
+):
+    current_users = manager_get_users()
+    return current_users
+
+# ADMIN and MANAGER ONLY - Change user role
 @app.post("/api/change_user_role")
 def admin_change_user_role(
     request: ChangeRoleRequest,
-    admin: dict = Depends(require_admin)
+    admin: dict = Depends(require_manager)
 ):
 
     # Step 1: Retrieve the user's current role
@@ -486,71 +581,8 @@ def admin_change_user_role(
         "response": f"User role changed successfully to {request.role}"
     }
 
-@app.post("/api/delete_user")
-def admin_delete_user(
-    request: DeleteUserRequest,
-    admin: dict = Depends(require_admin)
-):
 
-    # Step 1: Find the active user
-    target_user_id = get_user_id(request.username)
 
-    # Step 2: Verify the user exists and is active
-    if target_user_id is None:
-        log_event(
-            event_type="user_deletion",
-            status="failed",
-            user_id=admin["user_id"],
-            reason=f"User '{request.username}' not found or inactive."
-        )
-
-        raise HTTPException(
-            status_code=404,
-            detail="User not found."
-        )
-
-    # Step 3: Prevent administrators from deleting themselves
-    if target_user_id == admin["user_id"]:
-        log_event(
-            event_type="user_deletion",
-            status="blocked",
-            user_id=admin["user_id"],
-            reason="Administrator attempted to deactivate their own account."
-        )
-
-        raise HTTPException(
-            status_code=403,
-            detail="You cannot deactivate your own account."
-        )
-
-    # Step 4: Deactivate the account in SQLite
-    delete_user(request.username)
-
-    # Step 5: Record the successful deactivation
-    log_event(
-        event_type="user_deletion",
-        status="success",
-        user_id=admin["user_id"],
-        reason=f"Deactivated user '{request.username}'."
-    )
-
-    return {
-        "status": "success",
-        "response": f"User '{request.username}' deactivated successfully."
-    }
-
-# ADMIN ONLY - Retrieve application audit logs
-@app.get("/api/logs")
-def view_logs(
-    limit: int = Query(default=50, ge=1, le=100),
-    request_id: str | None = None,
-    username: str | None = None,
-    admin: dict = Depends(require_admin)
-):
-    return {
-        "status": "success",
-        "logs": get_audit_logs(limit, request_id, username)
-    }
 
 # TEMPORARY: Serve UI through FastAPI.
 # Keep this LAST so it does not intercept /api routes.
