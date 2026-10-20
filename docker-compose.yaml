@@ -33,21 +33,25 @@ services:
     networks:
       - main-net
 
-  #replicator: # this will fail if you try to build it its not done yet
-  #  build: .
-  #  env_file:
-  #    - replicator.env
-  #  environment:
-  #    REP_DB: postgres://replica_user:secretpassword@db:5432/Replica/Replica?sslmode=require
-  #    MAIN_DB: postgres://postgres:secretpassword@db:5432/pagila/pagila?sslmode=require
-  #  depends_on:
-  #    - source_db
-  #    - dest_db
-  #  ports:
-  #    - "8003:8003"
-  #  networks:
-  #    - main-net
-  #    - db-isolated-net
+  replicator:
+    build:
+      context: .
+      dockerfile: replicator/Dockerfile
+    environment:
+      MAIN_DB: postgres://postgres:secretpassword@db:5432/pagila?sslmode=prefer
+      REP_DB: postgres://replica_user:secretpassword@db_REPLICA:5432/Replica?sslmode=prefer
+      MASK_SECRET: xx4fJ33po0bRQf94h24d100yL
+      REPLICATION_MODE: full # change to masked for rules.json to become active
+    volumes:
+      - ./replicator/rules.json:/app/rules.json:ro
+    depends_on:
+      - db
+      - db_REPLICA
+    ports:
+      - "8083:8083"
+    networks:
+      - main-net
+      - db-isolated-net
                                                 # ___ MAIN DATABASE STACK ___
   db: # Main PGVector (Postgres with special libraries) database service
     image: pgvector/pgvector:0.8.6-pg18

@@ -2,7 +2,7 @@ import os
 import tempfile
 import psycopg
 from psycopg import sql
-from sanitize import load_rules, validate_rules, make_line_masker
+from sanitize import load_rules, validate_rules, make_line_masker, fetch_key_info, masking_plan
 
 MODES = ("full", "masked")
 
@@ -39,6 +39,8 @@ def replicate(mode: str, rules_path: str = "rules.json") -> dict:
     rules = load_rules(rules_path) if mode == "masked" else {}
     spool, counts, schema = {}, {}, {}
 
+    keys_cols = set()
+
     try:
         # ---- phase 1: freeze the main database and copy raw data to temp files ----
         with psycopg.connect(main_dsn) as maindb:
@@ -49,8 +51,11 @@ def replicate(mode: str, rules_path: str = "rules.json") -> dict:
                 for table, col, typ, notnull in cur.fetchall():
                     schema.setdefault(table, []).append((col, typ, notnull))
 
+                key_cols = set()
                 if mode == "masked":
-                    validate_rules(rules, schema)      # fails before any data moves
+                    key_cols, fk_pairs = fetch_key_info(cur)
+                    validate_rules(rules, schema, fk_pairs)          # fails before any data moves
+                    print("Masking plan:", masking_plan(rules, key_cols))   # fails before any data moves
 
                 for table, cols in schema.items():
                     col_sql = sql.SQL(", ").join(sql.Identifier(c) for c, _, _ in cols)
@@ -80,7 +85,7 @@ def replicate(mode: str, rules_path: str = "rules.json") -> dict:
 
                 masker = None
                 if mode == "masked" and table in rules:
-                    masker = make_line_masker(table, cols, rules[table])
+                    masker = make_line_masker(table, cols, rules[table], key_cols)
 
                 with cur.copy(query) as copy:
                     if masker is None:                 # full mode, or a table with no rules
