@@ -1,7 +1,6 @@
 # API endpoints, request validation, orchestration, responses
 import uvicorn
 import sqlite3
-import os
 from fastapi import FastAPI, HTTPException, Response, Cookie, Depends, Query
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -498,23 +497,11 @@ def view_logs(
         "logs": get_audit_logs(limit, request_id, username)
     }
 
-
-
-# ADMIN AND MANAGER CONTROLS
-
-# ADMIN and MANAGERS ONLY.Retrieve all current users
-@app.get("/api/get_users_for_manager")
-def get_users_for_manager(
-    manager: dict = Depends(require_manager)
-):
-    current_users = manager_get_users()
-    return current_users
-
-# ADMIN and MANAGER ONLY - Change user role
+# ADMIN ONLY - Change user role
 @app.post("/api/change_user_role")
 def admin_change_user_role(
     request: ChangeRoleRequest,
-    admin: dict = Depends(require_manager)
+    admin: dict = Depends(require_admin)
 ):
 
     # Step 1: Retrieve the user's current role
@@ -580,6 +567,19 @@ def admin_change_user_role(
         "status": "success",
         "response": f"User role changed successfully to {request.role}"
     }
+
+
+
+# ADMIN AND MANAGER CONTROLS
+
+# ADMIN and MANAGERS ONLY.Retrieve all current users
+@app.get("/api/get_users_for_manager")
+def get_users_for_manager(
+    manager: dict = Depends(require_manager)
+):
+    current_users = manager_get_users()
+    return current_users
+
 
 
 
