@@ -18,7 +18,7 @@ from audit import log_event, get_audit_logs
 async def lifespan(app: FastAPI):
 
     # Runs when the backend starts
-    cleanup_expired_sessions() # make this conditional. only if the sqlite database exists. its causing errors on initial image build. alex.
+    cleanup_expired_sessions() # make this conditional, run only if the sqlite database exists. its currently causing an error on initial image build. alex.
 
     yield
 
