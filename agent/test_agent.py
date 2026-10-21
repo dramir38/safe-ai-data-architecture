@@ -19,9 +19,33 @@ llm = OllamaLLM(model="qwen2.5-coder:1.5b", base_url=ollama_host)
 # ---------------------------------------------------------------------------
 # 2. SQL GENERATION SETUP
 # ---------------------------------------------------------------------------
-# Define system instructions telling the LLM to output pure PostgreSQL query code.
+# Clean summary of the Pagila database schema so the model knows valid tables and columns
+pagila_schema = """
+POSTGRESQL SCHEMA (Pagila Database):
+1. actor (actor_id, first_name, last_name, last_update)
+2. address (address_id, address, address2, district, city_id, postal_code, phone, last_update)
+3. category (category_id, name, last_update)
+4. city (city_id, city, country_id, last_update)
+5. country (country_id, country, last_update)
+6. customer (customer_id, store_id, first_name, last_name, email, address_id, activebool, create_date, last_update, active)
+7. film (film_id, title, description, release_year, language_id, rental_duration, rental_rate, length, replacement_cost, rating, last_update, special_features, fulltext)
+8. film_actor (actor_id, film_id, last_update)
+9. film_category (film_id, category_id, last_update)
+10. inventory (inventory_id, film_id, store_id, last_update)
+11. language (language_id, name, last_update)
+12. payment (payment_id, customer_id, staff_id, rental_id, amount, payment_date)
+13. rental (rental_id, rental_date, inventory_id, customer_id, return_date, staff_id, last_update)
+14. staff (staff_id, first_name, last_name, address_id, picture, email, store_id, active, username, password, last_update)
+15. store (store_id, manager_staff_id, address_id, last_update)
+"""
+
+# Define system instructions telling the LLM to output pure PostgreSQL query code using the schema.
 sql_prompt = ChatPromptTemplate.from_messages([
-    ("system", "You are an expert SQL assistant. Convert the user's request into a valid PostgreSQL query. Return ONLY the raw SQL code without formatting or markdown."),
+    ("system", f"""You are an expert SQL assistant. Convert the user's request into a valid PostgreSQL query based STRICTLY on the following database schema:
+
+{pagila_schema}
+
+Return ONLY the raw SQL code without formatting or markdown."""),
     ("user", "{question}")
 ])
 sql_chain = sql_prompt | llm
