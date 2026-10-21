@@ -69,7 +69,16 @@ This project focus on creating AI safety tools for models that interact with sen
 - You will see code 200 indicating success.
 
 - Try admin controls using user account.
-- Try logging in with UI at http://0.0.0.0:8003 with any created username/passwords.</span>'
+- Try logging in with UI at http://0.0.0.0:8003 with any created username/passwords.
+- 
+- </span>**Using Replicator Version 1:**<span style="color:lightgreen">
+- first go to docker compose file and change the REPLICATION_MODE environment variable to either (full) or (masked), full is default for now.
+- full simply one to one replicates the database data.
+- masked reads the rules.json file and masks specified column's data.
+- currently, masking id values are complex and not fully functional yet.
+- when changing the environment variable it's important to either rebuild the image or run the script manually, for the replication to actually occur.
+- the default rules.json file matches what we believe masks sensitive data for user, changing the file allows for customization of rules.
+- 
 
 
 ## <p align="center"> Troubleshooting </p>  
