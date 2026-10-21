@@ -48,6 +48,19 @@ def verify_user(username: str) -> bool:
 
         return cursor.fetchone() is not None
 
+def get_user_id(username: str) -> int | None:
+    with closing(get_connection()) as conn:
+        row = conn.execute(
+            """
+            SELECT user_id
+            FROM users
+            WHERE username = ? AND is_active = 1
+            """,
+            (username,)
+        ).fetchone()
+
+        return row["user_id"] if row else None
+
 def get_user(user_id: int) -> str | None:
     with closing(get_connection()) as conn:
         cursor = conn.execute(
@@ -168,8 +181,23 @@ def delete_user(username: str) -> None:
             if cursor.rowcount == 0:
                 raise ValueError("User not found or inactive.")
 
-# Allows an ADMIN or MANAGER to view all users in the database
-def get_users() -> list[dict]:
+# Allows an MANAGER to view all current users in the database
+def manager_get_users() -> list[dict]:
+    with closing(get_connection()) as conn:
+        cursor = conn.execute(
+            """
+            SELECT user_id, username, role
+            FROM users
+            WHERE is_active = 1 ORDER BY username
+            """
+        )
+
+        rows = cursor.fetchall()
+
+        return [dict(row) for row in rows]
+
+# Allows an ADMIN to view all current and deleted users in the database
+def admin_get_users() -> list[dict]:
     with closing(get_connection()) as conn:
         cursor = conn.execute(
             """

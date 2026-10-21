@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard | Safe AI</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <div class="dashboard-shell" id="dashboardShell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html" aria-label="Safe AI chat home"><span class="brand-mark">SA</span><span><strong>Safe AI</strong><small>Data Architecture</small></span></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="index.html"><span>⌂</span> Home / AI Chat</a>
+        <a href="index.html#conversation"><span>▤</span> Chats</a>
+        <a class="active" href="admin.html"><span>▦</span> Dashboard</a>
+        <a href="logs.html" id="logsNav"><span>≡</span> Logs</a>
+        <a href="#users" data-demo-link="users"><span>♙</span> Users</a>
+        <a href="#settings" data-demo-link="settings"><span>⚙</span> Settings</a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="protected-card"><span class="live-dot"></span><strong>System protected</strong><p>Requests pass through the security and control layer before data is returned.</p></div>
+      <div class="sidebar-bottom"><span class="avatar">OE</span><span class="user-label"><strong id="sidebarName">Omari Edwards</strong><small>Admin · Sandbox (demo)</small></span><button id="signOutBtn" title="Sign out" aria-label="Sign out">↗</button></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div><span class="eyebrow">SYSTEM OVERVIEW</span><h1>Admin Dashboard</h1><p>Monitor system activity, security, and usage.</p></div>
+        <div class="top-actions"><span class="environment"><span class="live-dot"></span> Sandbox environment</span><button class="theme-toggle" id="themeToggle" type="button">☾ <span>Dark mode</span></button><button class="account-chip" id="accountChip"><span class="avatar">OE</span><span><strong id="topName">Omari Edwards</strong><small>Admin · Sandbox</small></span><span>⌄</span></button></div>
+      </header>
+
+      <section class="metric-grid" aria-label="System metrics">
+        <article class="metric-card"><div class="metric-heading">Total requests <span class="metric-icon purple">↗</span></div><strong class="metric-value" id="totalRequests">247</strong><small class="positive">↑ 12% <span>from last 7 days</span></small></article>
+        <article class="metric-card"><div class="metric-heading">Approved <span class="metric-icon green">✓</span></div><strong class="metric-value" id="approvedRequests">228</strong><small class="positive">92.3% <span>approval rate</span></small></article>
+        <article class="metric-card"><div class="metric-heading">Blocked <span class="metric-icon red">⊘</span></div><strong class="metric-value" id="blockedRequests">19</strong><small class="negative">7.7% <span>blocked rate</span></small></article>
+        <article class="metric-card"><div class="metric-heading">Active users <span class="metric-icon blue">♙</span></div><strong class="metric-value">5</strong><small class="positive">↑ 2 <span>new this week</span></small></article>
+      </section>
+
+      <section class="analytics-grid">
+        <article class="panel chart-panel"><div class="panel-heading"><div><h2>Request overview</h2><p>Requests over the last 7 days</p></div><select id="rangeSelect" aria-label="Chart date range"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select></div><div class="chart-area"><div class="y-labels"><span>40</span><span>30</span><span>20</span><span>10</span><span>0</span></div><div class="chart-plot"><div class="grid-lines"><i></i><i></i><i></i><i></i><i></i></div><svg id="requestChart" viewBox="0 0 640 220" preserveAspectRatio="none" role="img" aria-label="Line chart of requests by day"><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7052e8" stop-opacity=".28"/><stop offset="100%" stop-color="#7052e8" stop-opacity="0"/></linearGradient></defs><path class="chart-area-fill" d="M0,175 L90,115 L180,145 L270,82 L360,102 L450,58 L540,76 L640,25 L640,220 L0,220 Z"/><path class="chart-line" d="M0,175 L90,115 L180,145 L270,82 L360,102 L450,58 L540,76 L640,25"/><g class="chart-points"><circle cx="0" cy="175" r="4"/><circle cx="90" cy="115" r="4"/><circle cx="180" cy="145" r="4"/><circle cx="270" cy="82" r="4"/><circle cx="360" cy="102" r="4"/><circle cx="450" cy="58" r="4"/><circle cx="540" cy="76" r="4"/><circle cx="640" cy="25" r="4"/></g></svg><div class="x-labels" id="xLabels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div></div></div></article>
+        <article class="panel types-panel"><div class="panel-heading"><div><h2>Request types</h2><p>Breakdown of recent activity</p></div></div><div class="types-content"><div class="donut" aria-label="Request type breakdown"><div><strong>247</strong><small>requests</small></div></div><div class="legend"><div><i class="dot-purple"></i><span>Data query</span><strong>62%</strong></div><div><i class="dot-blue"></i><span>Report</span><strong>16%</strong></div><div><i class="dot-pink"></i><span>Analytics</span><strong>12%</strong></div><div><i class="dot-gray"></i><span>Other</span><strong>10%</strong></div></div></div></article>
+      </section>
+
+      <section class="bottom-grid">
+        <article class="panel activity-panel"><div class="panel-heading"><div><h2>Recent activity</h2><p>Latest requests across the system</p></div><a href="logs.html" class="text-link">View logs →</a></div><div class="table-wrap"><table><thead><tr><th>Request</th><th>User</th><th>Status</th><th>Time</th></tr></thead><tbody id="activityRows"><tr><td><span class="activity-symbol">▤</span>Customer sales summary</td><td>Omari Edwards</td><td><span class="status approved">Approved</span></td><td>2m ago</td></tr><tr><td><span class="activity-symbol">◫</span>Category breakdown</td><td>Sarah Johnson</td><td><span class="status approved">Approved</span></td><td>5m ago</td></tr><tr><td><span class="activity-symbol">▥</span>Inventory questions</td><td>Mike Chen</td><td><span class="status blocked">Blocked</span></td><td>12m ago</td></tr><tr><td><span class="activity-symbol">↗</span>Monthly revenue</td><td>Omari Edwards</td><td><span class="status approved">Approved</span></td><td>18m ago</td></tr></tbody></table></div></article>
+        <article class="panel health-panel"><div class="panel-heading"><div><h2>System health</h2><p>Current component status</p></div><span class="health-pill"><i></i> All systems operational</span></div><div class="health-row"><span><i class="health-check">✓</i> Database connection</span><strong>Healthy</strong></div><div class="health-row"><span><i class="health-check">✓</i> AI agent</span><strong>Healthy</strong></div><div class="health-row"><span><i class="health-check">✓</i> Security layer</span><strong>Healthy</strong></div><div class="health-row"><span><i class="health-check">✓</i> Logs service</span><strong>Healthy</strong></div><div class="access-note"><strong>Production access</strong><span class="status blocked">Blocked</span><p>This dashboard is displaying sample data in a sandbox prototype.</p></div></article>
+      </section>
+      <footer class="page-footer">Safe AI Data Architecture <span>•</span> Admin dashboard prototype <span>•</span> Sample metrics only</footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="admin.js"></script>
+</body>
+</html>

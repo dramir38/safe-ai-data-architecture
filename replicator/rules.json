@@ -1,0 +1,45 @@
+
+
+{
+
+  "country": {
+    "country": "text",
+    "last_update": "timestamp with time zone"
+  },
+
+  "city": {
+    "city": "text",
+    "last_update": "timestamp with time zone"
+  },
+
+  "address": {
+    "address": "text",
+    "address2": "text",
+    "district": "text",
+    "postal_code": "text",
+    "phone": "text",
+    "last_update": "timestamp with time zone"
+  },
+
+  "staff": {
+    "first_name": "text",
+    "last_name": "text",
+    "email": "text",
+    "active": "boolean",
+    "username": "text",
+    "password": "text",
+    "last_update": "timestamp with time zone"
+  },
+
+  "customer": {
+    "first_name": "text",
+    "last_name": "text",
+    "email": "text",
+    "activebool": "boolean",
+    "create_date": "date",
+    "last_update": "timestamp with time zone",
+    "active": "integer",
+    "uuid": "uuid"
+  }
+
+}
