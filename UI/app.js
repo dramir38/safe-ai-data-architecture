@@ -71,6 +71,7 @@ const accountMenu = document.getElementById('accountMenu');
 // Keep this empty for the UI-only prototype. Once the backend has a route,
 // set this to that endpoint and the same payload below can be POSTed to it.
 const AGENT_API_URL = '/api/query';
+let pendingClarification = null;
 
 // Session/access context is deliberately kept in one place so it can later
 // come from the authenticated user/session instead of hard-coded demo data.
@@ -107,22 +108,24 @@ function addMessage(role, text) {
   conversation.scrollTop = conversation.scrollHeight;
 }
 
+
 function buildAgentPayload(text) {
-  return {
+  const payload = {
     question: text
-    /* We will hold off everything else until after session management
-    message: text,
-    session: {
-      account: sessionContext.account,
-      role: sessionContext.role,
-      environment: sessionContext.environment,
-      database: sessionContext.database,
-      productionAccess: sessionContext.productionAccess
-    },
-    timestamp: new Date().toISOString(),
-    source: 'safe-ai-web-ui'*/
   };
+
+  // Include context when answering a clarification
+  if (pendingClarification) {
+    payload.original_question =
+      pendingClarification.original_question;
+
+    payload.clarification_question =
+      pendingClarification.clarification_question;
+  }
+
+  return payload;
 }
+
 
 function setLoading(loading) {
   sendButton.disabled = loading;
@@ -135,8 +138,9 @@ async function sendMessage(text) {
   // Every chat message is captured here before any backend request is made.
   const payload = buildAgentPayload(text);
   console.groupCollapsed('[Safe AI UI] Chat request captured');
-  console.log('Message:', payload.message);
-  console.log('Session:', payload.session);
+  console.log('Question:', payload.question);
+  console.log('Original question:', payload.original_question);
+  console.log('Clarification:', payload.clarification_question);
   console.log('Payload ready for backend:', payload);
   console.groupEnd();
 
@@ -173,8 +177,29 @@ async function sendMessage(text) {
       throw new Error(
         errorData.detail || `Request failed: ${response.status}`);
     }
+
     const data = await response.json();
-    addMessage('assistant', data.response ?? data.message ?? 'The agent returned no response.');
+
+    // Check whether the AI requires clarification
+    if (data.status === 'clarification_needed') {
+
+      // Remember the original question and AI clarification
+      pendingClarification = {
+        original_question: data.original_question,
+        clarification_question: data.clarification_question
+      };
+
+    } else {
+
+      // Completed or terminated request
+      pendingClarification = null;
+    }
+
+    // Display the AI response
+    addMessage(
+      'assistant',
+      data.response ?? data.message ?? 'The agent returned no response.'
+    );
 
   } catch (error) {
     addMessage('assistant', 'Your request could not be completed due to a backend processing error. Please try again later.');
@@ -211,6 +236,7 @@ function bindSuggestionButtons() {
 bindSuggestionButtons();
 
 newChatBtn.addEventListener('click', () => {
+  pendingClarification = null;
   conversation.innerHTML = `
     <div class="welcome" id="welcomeState">
       <div class="welcome-icon">✦</div>

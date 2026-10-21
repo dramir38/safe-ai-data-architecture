@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from users import (generate_password, change_password, get_user_id,
 get_password_hash, delete_user, get_user_role, change_user_role, add_user, manager_get_users, admin_get_users)
 from auth import password_match, hash_password, verify_password
-from ai import generate_sql, explain_results
+from ai import explain_results, process_question, resolve_question
 from security import validate_and_execute_sql
 from sessions import create_session, get_session, revoke_session, cleanup_expired_sessions
 from audit import log_event, get_audit_logs
@@ -37,6 +37,8 @@ class TokenRequest(BaseModel):
 # Define the information we expect from the frontend
 class QueryRequest(BaseModel):
     question: str
+    original_question: str | None = None
+    clarification_question: str | None = None
 
 # Expected login information from the frontend
 class LoginRequest(BaseModel):
@@ -215,9 +217,13 @@ def logout(response: Response, session: str | None = Cookie(default=None)):
         "response": "Logged out successfully."
     }
 
+
 # Receive a question from frontend
 @app.post("/api/query")
-def process_query(request: QueryRequest, current_user: dict = Depends(get_current_user)):
+def process_query(
+    request: QueryRequest,
+    current_user: dict = Depends(get_current_user)
+):
 
     # Step 1: Record the incoming question
     request_id = log_event(
@@ -227,23 +233,146 @@ def process_query(request: QueryRequest, current_user: dict = Depends(get_curren
         user_question=request.question
     )
 
-    # Step 2: Generate SQL using the AI agent
+    # Step 2: Resolve clarification if this is a follow-up
+    if request.original_question or request.clarification_question:
+
+        if not (
+            request.original_question
+            and request.clarification_question
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Incomplete clarification context."
+            )
+
+        try:
+            request.question = resolve_question(
+                request.original_question,
+                request.clarification_question,
+                request.question
+            )
+
+        except RuntimeError:
+            log_event(
+                event_type="clarification_resolution",
+                status="error",
+                user_id=current_user["user_id"],
+                request_id=request_id,
+                reason="Unable to resolve clarification."
+            )
+
+            raise HTTPException(
+                status_code=503,
+                detail="AI clarification service unavailable."
+            )
+
+        # Record the reconstructed question
+        log_event(
+            event_type="clarification_resolved",
+            status="success",
+            user_id=current_user["user_id"],
+            request_id=request_id,
+            user_question=request.question
+        )
+
+    # Step 3: Process question using AI agent
     try:
-        sql_request = generate_sql(request.question)
+        ai_result = process_question(request.question)
+
     except RuntimeError:
         log_event(
             event_type="AI",
             status="error",
             user_id=current_user["user_id"],
             request_id=request_id,
-            reason="AI agent not available"
+            reason="AI agent unavailable or returned an invalid response."
         )
+
         raise HTTPException(
             status_code=503,
             detail="AI agent not available."
         )
 
-    # Step 3: Record the AI generated SQL statement
+    # Step 4: Check AI response
+    if not isinstance(ai_result, dict):
+        raise HTTPException(
+            status_code=502,
+            detail="Invalid AI agent response."
+        )
+
+    ai_status = ai_result.get("status")
+
+    # Step 5: Handle clarification requests
+    if ai_status == "clarification_needed":
+
+        clarification = ai_result.get("response")
+
+        if not isinstance(clarification, str) or not clarification.strip():
+            raise HTTPException(
+                status_code=502,
+                detail="Invalid clarification response."
+            )
+
+        log_event(
+            event_type="clarification_requested",
+            status="success",
+            user_id=current_user["user_id"],
+            request_id=request_id,
+            reason=clarification
+        )
+
+        return {
+            "status": "clarification_needed",
+            "response": clarification,
+            "original_question": request.question,
+            "clarification_question": clarification,
+            "columns": [],
+            "rows": []
+        }
+
+    # Step 6: Handle failed SQL generation
+    if ai_status == "generation_failed":
+
+        reason = ai_result.get("response") or "SQL generation failed."
+
+        log_event(
+            event_type="sql_generation",
+            status="failed",
+            user_id=current_user["user_id"],
+            request_id=request_id,
+            reason=reason
+        )
+
+        return {
+            "status": "generation_failed",
+            "response": reason,
+            "columns": [],
+            "rows": []
+        }
+
+    # Step 7: Verify SQL generation succeeded
+    sql_request = ai_result.get("sql")
+
+    if (
+        ai_status != "success"
+        or not isinstance(sql_request, str)
+        or not sql_request.strip()
+    ):
+
+        log_event(
+            event_type="sql_generation",
+            status="error",
+            user_id=current_user["user_id"],
+            request_id=request_id,
+            reason="Invalid AI agent SQL response."
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail="Invalid AI agent response."
+        )
+
+    # Step 8: Record generated SQL
     log_event(
         event_type="sql_generated",
         status="success",
@@ -252,9 +381,7 @@ def process_query(request: QueryRequest, current_user: dict = Depends(get_curren
         generated_sql=sql_request
     )
 
-
-    # Step 4: Send SQL to the security proxy
-    # The proxy validates and executes approved queries
+    # Step 9: Send SQL to security proxy
     try:
         result = validate_and_execute_sql(sql_request)
 
@@ -272,8 +399,9 @@ def process_query(request: QueryRequest, current_user: dict = Depends(get_curren
             detail="Security service unavailable."
         )
 
-    # Step 5: Record blocked SQL requests
+    # Step 10: Handle blocked SQL
     if result.get("allowed") is not True:
+
         log_event(
             event_type="security_validation",
             status="blocked",
@@ -288,7 +416,7 @@ def process_query(request: QueryRequest, current_user: dict = Depends(get_curren
             "response": "Your request was not permitted."
         }
 
-    # Step 6: Record approved SQL requests
+    # Step 11: Record approved SQL
     log_event(
         event_type="security_validation",
         status="allowed",
@@ -299,14 +427,29 @@ def process_query(request: QueryRequest, current_user: dict = Depends(get_curren
         row_count=result.get("row_count")
     )
 
-    # Step 7: Ask the AI to explain approved results
-    explanation = explain_results(
-        request.question,
-        result["columns"],
-        result["rows"]
-    )
+    # Step 12: Ask AI to explain approved results
+    try:
+        explanation = explain_results(
+            request.question,
+            result["columns"],
+            result["rows"]
+        )
 
-    # Step 8: Return everything to the frontend
+    except RuntimeError:
+        log_event(
+            event_type="AI_explanation",
+            status="error",
+            user_id=current_user["user_id"],
+            request_id=request_id,
+            reason="AI result explanation failed."
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail="AI explanation service unavailable."
+        )
+
+    # Step 13: Return results to frontend
     return {
         "status": "success",
         "response": explanation,

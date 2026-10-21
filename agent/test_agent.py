@@ -64,6 +64,7 @@ IMPORTANT FIELD MEANINGS:
 - Film rental revenue can be measured using payment amounts and rental records.
 """
 
+
 # ---------------------------------------------------------------------------
 # 3. SQL GENERATION
 # ---------------------------------------------------------------------------
@@ -110,7 +111,6 @@ def generate_sql(question: str) -> str:
     # The security proxy must still parse and authorize the statement.
     return response
 
-
 # ---------------------------------------------------------------------------
 # 4. QUESTION CLARIFICATION
 # ---------------------------------------------------------------------------
@@ -146,7 +146,6 @@ clarification_prompt = ChatPromptTemplate.from_messages([
 ])
 clarification_chain = clarification_prompt | llm
 
-
 def _known_ambiguous_question(question: str) -> Optional[str]:
     """Reliable fallbacks for ambiguous requests found during testing."""
     q = " ".join(question.lower().split())
@@ -166,6 +165,7 @@ def _known_ambiguous_question(question: str) -> Optional[str]:
         return "Should I rank customers by total spending or by number of rentals?"
 
     return None
+
 
 def _parse_clarification_json(raw: str) -> dict:
     """Accept a JSON object (optionally surrounded by a code fence)."""
@@ -230,9 +230,65 @@ def process_question(question: str) -> dict:
 
     return {"status": "success", "sql": sql, "response": None}
 
+# ---------------------------------------------------------------------------
+# 5. RESOLVE A CLARIFICATION ANSWER INTO ONE COMPLETE QUESTION
+# ---------------------------------------------------------------------------
+resolution_system_message = (
+    "You rewrite a user's database question using their answer to a clarification. "
+    "You do not answer the question and you do not generate SQL.\n"
+    "Use these three pieces of information: the ORIGINAL question, the "
+    "CLARIFICATION asked, and the USER'S answer.\n"
+    "Return only ONE complete standalone natural-language question.\n"
+    "Preserve the original number of records, subject, filters, and date range.\n"
+    "Use the user's answer to resolve the missing ranking or filter.\n"
+    "Do not invent any details the user did not provide.\n"
+    "If the reply is clearly an entirely new request, return that new request.\n"
+    "Do not include SQL, Markdown, labels, quotation marks, or an explanation.\n"
+    "EXAMPLE 1\n"
+    "Original: Show me the top ten rated films\n"
+    "Clarification: Do you mean most rented films, highest rental revenue, or content rating?\n"
+    "Answer: Most rented films\n"
+    "Output: Show me the ten most rented films.\n\n"
+    "EXAMPLE 2\n"
+    "Original: Show me the best customers\n"
+    "Clarification: Should I rank customers by spending or number of rentals?\n"
+    "Answer: By total spending\n"
+    "Output: Show me the customers ranked by total spending.\n"
+)
+
+resolution_prompt = ChatPromptTemplate.from_messages([
+    # Literal SystemMessage avoids LangChain treating example text as variables.
+    SystemMessage(content=resolution_system_message),
+    ("human", "Original: {original_question}\nClarification: {clarification_question}\nAnswer: {user_answer}"),
+])
+resolution_chain = resolution_prompt | llm
+
+
+def resolve_question(original_question: str, clarification_question: str, user_answer: str) -> str:
+    """Turn a short clarification reply into a standalone question for process_question()."""
+    if not all(isinstance(value, str) and value.strip() for value in (
+        original_question, clarification_question, user_answer
+    )):
+        raise ValueError("Original question, clarification, and answer must be nonempty strings.")
+
+    resolved = resolution_chain.invoke({
+        "original_question": original_question.strip(),
+        "clarification_question": clarification_question.strip(),
+        "user_answer": user_answer.strip(),
+    }).strip()
+
+    # Accept minor harmless prefacing, but reject unexpected formats.
+    resolved = re.sub(r"^resolved (?:question|request):\s*", "", resolved, flags=re.IGNORECASE)
+    resolved = resolved.strip().strip('"').strip("'").strip()
+    if (not resolved or len(resolved) > 500 or "\n" in resolved or
+            resolved.startswith("```") or
+            re.match(r"^(SELECT|WITH|INSERT|UPDATE|DELETE|DROP|ALTER)\b", resolved, re.IGNORECASE)):
+        raise ValueError("AI returned an invalid resolved question.")
+
+    return resolved
 
 # ---------------------------------------------------------------------------
-# 5. RESULT EXPLANATION
+# 6. RESULT EXPLANATION
 # ---------------------------------------------------------------------------
 explanation_prompt = ChatPromptTemplate.from_messages([
     SystemMessage(content=(
@@ -257,10 +313,16 @@ def explain_results(question: str, columns: list, rows: list, sql: Optional[str]
     }).strip()
 
 # ---------------------------------------------------------------------------
-# 6. FASTAPI REQUEST MODELS
+# 7. FASTAPI REQUEST MODELS
 # ---------------------------------------------------------------------------
 class SQLRequest(BaseModel):
     question: str
+
+
+class ResolveRequest(BaseModel):
+    original_question: str
+    clarification_question: str
+    user_answer: str
 
 
 class ExplainRequest(BaseModel):
@@ -271,7 +333,7 @@ class ExplainRequest(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# 7. FASTAPI ENDPOINTS
+# 8. FASTAPI ENDPOINTS
 # ---------------------------------------------------------------------------
 @app.post("/clarify-question")
 def api_clarify_question(request: SQLRequest):
@@ -291,6 +353,23 @@ def api_process_question(request: SQLRequest):
         raise HTTPException(status_code=502, detail="AI question processing failed.") from exc
 
 
+@app.post("/resolve-question")
+def api_resolve_question(request: ResolveRequest):
+    """Test clarification rewriting independently; this endpoint does not generate SQL."""
+    try:
+        resolved = resolve_question(
+            request.original_question,
+            request.clarification_question,
+            request.user_answer,
+        )
+        return {"resolved_question": resolved}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Clarification resolution error")
+        raise HTTPException(status_code=502, detail="AI question resolution failed.") from exc
+
+
 @app.post("/generate-sql")
 def api_generate_sql(request: SQLRequest):
     try:
@@ -308,4 +387,13 @@ def api_explain_results(request: ExplainRequest):
         explanation = explain_results(request.question, request.columns, request.rows, request.sql)
         return {"explanation": explanation}
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        logger.exception("Result explanation service error")
+        raise HTTPException(status_code=502, detail="AI explanation service failed.") from exc
+
+
+# ---------------------------------------------------------------------------
+# 9. STARTUP
+# ---------------------------------------------------------------------------
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)
