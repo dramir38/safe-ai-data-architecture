@@ -20,7 +20,11 @@ class DatabaseExecutor:
             with conn.cursor() as cursor:
                 cursor.execute("SET TRANSACTION READ ONLY")
                 cursor.execute("SET LOCAL statement_timeout = '5s'")
+
                 cursor.execute(sql)
+
+                # Retrieve the column names returned by PostgreSQL.
+                columns = [column.name for column in cursor.description]
 
                 rows = cursor.fetchmany(max_rows + 1)
                 truncated = len(rows) > max_rows
@@ -29,8 +33,8 @@ class DatabaseExecutor:
                     rows = rows[:max_rows]
 
                 return {
+                    "columns": columns,
                     "rows": rows,
                     "row_count": len(rows),
                     "truncated": truncated
                 }
-

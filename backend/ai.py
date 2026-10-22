@@ -41,3 +41,91 @@ def explain_results(question: str, columns: list, rows: list) -> str:
         return data.get("explanation", "")
     except requests.exceptions.RequestException as e:
         raise RuntimeError(f"Failed to communicate with AI Agent for result explanation: {e}")
+
+
+def process_question(question: str) -> dict:
+    """
+    Sends the user's question to the AI agent.
+
+    The agent checks whether clarification is needed
+    before attempting to generate SQL.
+    """
+
+    url = f"{AI_AGENT_URL}/process-question"
+    payload = {
+        "question": question
+    }
+
+    try:
+        response = requests.post(
+            url,
+            json=payload,
+            timeout=120
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+        if not isinstance(data, dict):
+            raise ValueError("Invalid AI response format.")
+        return data
+
+    except (
+        requests.exceptions.RequestException,
+        ValueError
+    ) as e:
+        raise RuntimeError(
+            f"Failed to process AI question: {e}"
+        ) from e
+
+
+def resolve_question(
+    original_question: str,
+    clarification_question: str,
+    user_answer: str
+) -> str:
+    """
+    Sends the original question, AI clarification question,
+    and user's answer to the AI agent.
+
+    Returns a complete, standalone question that can be
+    passed back into process_question().
+    """
+
+    url = f"{AI_AGENT_URL}/resolve-question"
+    payload = {
+        "original_question": original_question,
+        "clarification_question": clarification_question,
+        "user_answer": user_answer
+    }
+
+    try:
+        response = requests.post(
+            url,
+            json=payload,
+            timeout=120
+        )
+
+        response.raise_for_status()
+        data = response.json()
+
+        # Verify the AI returned the expected structure
+        if not isinstance(data, dict):
+            raise ValueError("Invalid resolution response.")
+
+        resolved_question = data.get("resolved_question")
+
+        if (
+            not isinstance(resolved_question, str)
+            or not resolved_question.strip()
+        ):
+            raise ValueError("AI returned an empty resolved question.")
+        return resolved_question.strip()
+
+    except (
+        requests.exceptions.RequestException,
+        ValueError
+    ) as e:
+        raise RuntimeError(
+            f"Failed to resolve question: {e}"
+        ) from e
