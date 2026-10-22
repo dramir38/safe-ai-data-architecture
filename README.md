@@ -35,7 +35,8 @@ This project focus on creating AI safety tools for models that interact with sen
 
 ### How To Interact
 - **To connect to main DB directly:** '<span style="color:lightgreen">docker exec -it safe-ai-data-architecture-db-1 psql -U postgres -d pagila</span>'
-- **To connect to Replica DB directly:** '<span style="color:lightgreen">docker exec -it safe-ai-data-architecture-db_REPLICA-1 psql -U replica_user -d Replica</span>'
+- **To connect to Replica db (full replica) directly:** '<span style="color:lightgreen">docker exec -it safe-ai-data-architecture-db_REPLICA_full-1 psql -U replica_user -d Replica</span>'   
+- **To connect to Replica db (masked replica) directly:** '<span style="color:lightgreen">docker exec -it safe-ai-data-architecture-db_REPLICA_masked-1 psql -U replica_user -d Replica</span>'  
 - **To connect to Agent chat directly:** '<span style="color:lightgreen">docker exec -it safe-ai-data-architecture-agent-1 python test_agent.py</span>'
 - **To connect to UI with backend directly:** '<span style="color:lightgreen">
 - 

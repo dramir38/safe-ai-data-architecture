@@ -28,18 +28,18 @@ END $$;
 """
 
 
-def replicate(mode: str, rules_path: str = "rules.json") -> dict:
+def replicate(mode: str, db_destination: str, rules_path: str = "rules.json") -> dict:
     if mode not in MODES:
         raise ValueError(f"unknown mode: {mode!r}")
 
     main_dsn = os.environ["MAIN_DB"]
-    rep_dsn = os.environ["REP_DB"]
+    rep_dsn = os.environ[db_destination]
     assert main_dsn != rep_dsn, "refusing to wipe the source"
 
     rules = load_rules(rules_path) if mode == "masked" else {}
     spool, counts, schema = {}, {}, {}
 
-    keys_cols = set()
+    #keys_cols = set()
 
     try:
         # ---- phase 1: freeze the main database and copy raw data to temp files ----
@@ -112,4 +112,7 @@ def replicate(mode: str, rules_path: str = "rules.json") -> dict:
 
 
 if __name__ == "__main__":
-    replicate(os.environ.get("REPLICATION_MODE", "full"))
+    assert os.environ["REP_DB_full"] != os.environ["REP_DB_masked"], \
+        "both replication passes are happening to the same replica database. Force different databases for the different replication types."
+    replicate("full", "REP_DB_full")
+    replicate("masked", "REP_DB_masked")

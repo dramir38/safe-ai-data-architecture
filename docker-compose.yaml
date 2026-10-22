@@ -39,14 +39,16 @@ services:
       dockerfile: replicator/Dockerfile
     environment:
       MAIN_DB: postgres://postgres:secretpassword@db:5432/pagila?sslmode=prefer
-      REP_DB: postgres://replica_user:secretpassword@db_REPLICA:5432/Replica?sslmode=prefer
+      REP_DB_full: postgres://replica_user:secretpassword@db_REPLICA_full:5432/Replica?sslmode=prefer
+      REP_DB_masked: postgres://replica_user:secretpassword@db_REPLICA_masked:5432/Replica?sslmode=prefer
       MASK_SECRET: xx4fJ33po0bRQf94h24d100yL
       REPLICATION_MODE: full # change to masked for rules.json to become active
     volumes:
       - ./replicator/rules.json:/app/rules.json:ro
     depends_on:
       - db
-      - db_REPLICA
+      - db_REPLICA_full
+      - db_REPLICA_masked
     ports:
       - "8083:8083"
     networks:
@@ -67,17 +69,31 @@ services:
     networks:
       - db-isolated-net
 
-  db_REPLICA: # Main PGVector (Postgres with special libraries) database service
+  db_REPLICA_full: # Main PGVector (Postgres with special libraries) database service
     image: pgvector/pgvector:0.8.6-pg18
     environment:
       POSTGRES_DB: Replica
       POSTGRES_USER: replica_user
       POSTGRES_PASSWORD: secretpassword
     volumes:
-      - ./db_REPLICA/init:/docker-entrypoint-initdb.d
+      - ./db_REPLICA_full/init:/docker-entrypoint-initdb.d
       - db-replica-data:/var/lib/postgresql
     ports:
       - "8001:5432"
+    networks:
+      - main-net
+
+  db_REPLICA_masked: # Main PGVector (Postgres with special libraries) database service
+    image: pgvector/pgvector:0.8.6-pg18
+    environment:
+      POSTGRES_DB: Replica
+      POSTGRES_USER: replica_user
+      POSTGRES_PASSWORD: secretpassword
+    volumes:
+      - ./db_REPLICA_masked/init:/docker-entrypoint-initdb.d
+      - db-replica-data:/var/lib/postgresql
+    ports:
+      - "8002:5432"
     networks:
       - main-net
 
