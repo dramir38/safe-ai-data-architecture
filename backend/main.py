@@ -384,7 +384,10 @@ def process_query(
 
     # Step 9: Send SQL to security proxy
     try:
-        result = validate_and_execute_sql(sql_request)
+        result = validate_and_execute_sql(
+            sql_request,
+            role=current_user["role"]
+        )
 
     except RuntimeError:
         log_event(

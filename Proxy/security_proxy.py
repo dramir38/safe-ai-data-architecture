@@ -3,22 +3,35 @@ from Proxy.database import DatabaseExecutor
 
 
 class SecurityProxy:
+    ALLOWED_ROLES = {"user", "manager", "admin"}
 
     def __init__(self):
         self.validator = SQLValidator()
-        self.executor = DatabaseExecutor()
 
-    def execute(self, sql: str):
+    def execute(self, sql: str, role: str):
+        # Reject missing or unauthorized roles.
+        if role not in self.ALLOWED_ROLES:
+            return {
+                "allowed": False,
+                "reason": "Invalid or unauthorized role",
+                "columns": [],
+                "rows": []
+            }
+
+        # Validate SQL before connecting to a database.
         validation = self.validator.validate(sql)
 
         if not validation.allowed:
             return {
                 "allowed": False,
                 "reason": validation.reason,
+                "columns": [],
                 "rows": []
             }
 
-        result = self.executor.execute_query(sql)
+        # Route the query to the correct database.
+        executor = DatabaseExecutor(role=role)
+        result = executor.execute_query(sql)
 
         return {
             "allowed": True,

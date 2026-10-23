@@ -8,6 +8,8 @@ services:
       - agent
     environment:
       AI_AGENT_URL: http://agent:8000
+      SECURITY_PROXY_URL: http://proxy:8002
+      SECURITY_PROXY_API_KEY: ${SECURITY_PROXY_API_KEY:?Set SECURITY_PROXY_API_KEY}
     stdin_open: true
     tty: true
     ports:
@@ -54,7 +56,22 @@ services:
     networks:
       - main-net
       - db-isolated-net
-                                                # ___ MAIN DATABASE STACK ___
+
+  proxy:
+    build:
+      context: .
+      dockerfile: Proxy/Dockerfile
+    environment:
+      USER_REPLICA_DATABASE_URL: postgresql://proxy_readonly:${MASKED_REPLICA_READONLY_PASSWORD:?Set MASKED_REPLICA_READONLY_PASSWORD}@db_REPLICA_masked:5432/Replica
+      FULL_REPLICA_DATABASE_URL: postgresql://proxy_readonly:${FULL_REPLICA_READONLY_PASSWORD:?Set FULL_REPLICA_READONLY_PASSWORD}@db_REPLICA_full:5432/Replica
+      SECURITY_PROXY_API_KEY: ${SECURITY_PROXY_API_KEY:?Set SECURITY_PROXY_API_KEY}
+    depends_on:
+      - db_REPLICA_full
+      - db_REPLICA_masked
+    networks:
+      - main-net
+
+      # ___ MAIN DATABASE STACK ___
   db: # Main PGVector (Postgres with special libraries) database service
     image: pgvector/pgvector:0.8.6-pg18
     environment:
