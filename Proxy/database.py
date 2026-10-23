@@ -1,13 +1,26 @@
+
 import os
 import psycopg
 
 
 class DatabaseExecutor:
-    def __init__(self):
-        self.database_url = os.getenv("DATABASE_URL")
+    ROLE_DATABASE_ENV = {
+        "user": "USER_REPLICA_DATABASE_URL",
+        "manager": "FULL_REPLICA_DATABASE_URL",
+        "admin": "FULL_REPLICA_DATABASE_URL",
+    }
+
+    def __init__(self, role: str):
+        if role not in self.ROLE_DATABASE_ENV:
+            raise ValueError("Invalid or unauthorized database role")
+
+        environment_variable = self.ROLE_DATABASE_ENV[role]
+        self.database_url = os.getenv(environment_variable)
 
         if not self.database_url:
-            raise ValueError("DATABASE_URL environment variable is not set")
+            raise ValueError(
+                f"Database connection is not configured for role: {role}"
+            )
 
     def connect(self):
         return psycopg.connect(self.database_url)
