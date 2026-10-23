@@ -1,5 +1,6 @@
 services:
 
+                                                  # ___ BACKEND STACK ___
   backend:
     build:
       context: .
@@ -19,22 +20,7 @@ services:
     networks:
       - main-net
 
-  agent: # Agent Python script service
-    build:
-      context: .
-      dockerfile: agent/Dockerfile
-    environment:
-      OLLAMA_HOST: http://ollama:11434
-      REPLICA_db: postgres://Replica_User:secretpassword@db:5432/Replica
-    depends_on:
-      - ollama
-    stdin_open: true
-    tty: true
-    ports:
-      - "8000:8000"
-    networks:
-      - main-net
-
+                                                  # ___ SANITIZATION STACK ___
   replicator:
     build:
       context: .
@@ -71,7 +57,7 @@ services:
     networks:
       - main-net
 
-      # ___ MAIN DATABASE STACK ___
+                                                  # ___ DATABASE STACK ___
   db: # Main PGVector (Postgres with special libraries) database service
     image: pgvector/pgvector:0.8.6-pg18
     environment:
@@ -114,7 +100,23 @@ services:
     networks:
       - main-net
 
-                                                  # ___ MAIN AI STACK ___
+                                                  # ___ AI STACK ___
+  agent: # Agent Python script service
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      REPLICA_db: postgres://Replica_User:secretpassword@db:5432/Replica # this needs to be fixed if were routing requests this way
+    depends_on:
+      - ollama
+    stdin_open: true
+    tty: true
+    ports:
+      - "8000:8000"
+    networks:
+      - main-net
+
   ollama: # Ollama AI wrapper service
     image: ollama/ollama:latest
     restart: unless-stopped
@@ -142,6 +144,7 @@ services:
       - main-net
 
 
+                                                  # ___ Volumes and Networks ___
 volumes:
   db-data:
   db-replica-full-data:
