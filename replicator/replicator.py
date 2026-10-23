@@ -1,6 +1,4 @@
-import os
-import tempfile
-import psycopg
+import os, tempfile, psycopg, schedule, time, traceback
 from psycopg import sql
 from sanitize import load_rules, validate_rules, make_line_masker, fetch_key_info, masking_plan
 
@@ -110,9 +108,28 @@ def replicate(mode: str, db_destination: str, rules_path: str = "rules.json") ->
         print(f"  {table}: {rows} rows")
     return counts
 
+def replication_subroutine():
+    try:
+        assert os.environ["REP_DB_full"] != os.environ["REP_DB_masked"], \
+            "both replication passes are happening to the same replica database. Force different databases for the different replication types."
+        replicate("full", "REP_DB_full")
+        replicate("masked", "REP_DB_masked")
+        print("\n----------FULL REPLICATION FINISHED----------", flush=True)
+        return
+    except Exception:
+        print("An error occured during replication", flush=True)
+        traceback.print_exc()
+
 
 if __name__ == "__main__":
-    assert os.environ["REP_DB_full"] != os.environ["REP_DB_masked"], \
-        "both replication passes are happening to the same replica database. Force different databases for the different replication types."
-    replicate("full", "REP_DB_full")
-    replicate("masked", "REP_DB_masked")
+
+    # Defines scheduled function to repeat every 1 minute. Change value for different replication intervals
+    schedule.every(1).minutes.do(replication_subroutine)
+
+    # runs initial replication
+    replication_subroutine()
+
+    # checks if schedule function should run
+    while True:
+        schedule.run_pending()
+        time.sleep(1)
