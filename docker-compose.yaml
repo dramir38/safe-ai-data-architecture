@@ -77,7 +77,7 @@ services:
       POSTGRES_PASSWORD: secretpassword
     volumes:
       - ./db_REPLICA_full/init:/docker-entrypoint-initdb.d
-      - db-replica-data:/var/lib/postgresql
+      - db-replica-full-data:/var/lib/postgresql
     ports:
       - "8001:5432"
     networks:
@@ -91,7 +91,7 @@ services:
       POSTGRES_PASSWORD: secretpassword
     volumes:
       - ./db_REPLICA_masked/init:/docker-entrypoint-initdb.d
-      - db-replica-data:/var/lib/postgresql
+      - db-replica-masked-data:/var/lib/postgresql
     ports:
       - "8002:5432"
     networks:
@@ -127,7 +127,8 @@ services:
 
 volumes:
   db-data:
-  db-replica-data:
+  db-replica-full-data:
+  db-replica-masked-data:
   ollama-data:
   backend-sqlite-data:
 
