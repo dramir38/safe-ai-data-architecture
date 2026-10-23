@@ -158,7 +158,7 @@ def _known_ambiguous_question(question: str) -> Optional[str]:
             "This database does not contain audience review scores."
         )
 
-    if re.search(rf"\btop\s+{number}\s+(?:films|movies|customers)\b", q):
+    if re.search(rf"\btop\s+{number}\s+(?:films|movies|customers)\s*[?.!]*$",q):
         return "What should I use to rank them (for example, rental count or total spending)?"
 
     if re.search(r"\bbest\s+customers\b", q):
