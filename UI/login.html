@@ -42,49 +42,6 @@
       </form>
     </section>
   </main>
-  <script>
-  (() => {
-    const form = document.getElementById('loginForm');
-    const usernameInput = document.getElementById('username');
-    const passwordInput = document.getElementById('password');
-    const errorMessage = document.getElementById('formError');
-    const showError = (message) => { errorMessage.textContent = message; errorMessage.hidden = false; };
-
-    document.getElementById('togglePassword').addEventListener('click', () => {
-      const showing = passwordInput.type === 'text';
-      passwordInput.type = showing ? 'password' : 'text';
-      document.getElementById('togglePassword').setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
-    });
-    document.getElementById('forgotLink').addEventListener('click', (event) => {
-      event.preventDefault();
-      showError('Password recovery is not connected in this prototype. Contact your system administrator.');
-    });
-
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const username = usernameInput.value.trim();
-      const password = passwordInput.value;
-      if (!username || !password) {
-        showError('Enter both your username and password.');
-        return;
-      }
-      const accountName = username.includes('@') ? username.split('@')[0].replace(/[._-]+/g, ' ') : username;
-      const displayName = accountName.split(' ').filter(Boolean).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ') || 'Safe AI User';
-      const session = { authenticated: true, account: displayName, role: 'Analyst', environment: 'Sandbox', database: 'Pagila replica', productionAccess: false, signedInAt: new Date().toISOString() };
-      // Storage is preferred, but it must never prevent the demo from opening the chat.
-      try {
-        const storage = document.getElementById('remember').checked ? window.localStorage : window.sessionStorage;
-        storage.setItem('safeAiSession', JSON.stringify(session));
-        (storage === window.localStorage ? window.sessionStorage : window.localStorage).removeItem('safeAiSession');
-      } catch (storageError) {
-        // The chat page can recover the demo session from these temporary URL parameters.
-      }
-      const target = new URL('./index.html', window.location.href);
-      target.searchParams.set('demoLogin', '1');
-      target.searchParams.set('demoUser', displayName);
-      window.location.assign(target.href);
-    });
-  })();
-  </script>
+  <script src="login.js"></script>
 </body>
 </html>

@@ -17,11 +17,6 @@ document.getElementById('forgotLink').addEventListener('click', (event) => {
   errorMessage.hidden = false;
 });
 
-document.getElementById('microsoftButton').addEventListener('click', () => {
-  errorMessage.textContent = 'Microsoft sign-in requires an organization identity provider and is not configured yet.';
-  errorMessage.hidden = false;
-});
-
 
 loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
