@@ -1,5 +1,4 @@
 # API endpoints, request validation, orchestration, responses
-# TEST
 import uvicorn
 import sqlite3
 from fastapi import FastAPI, HTTPException, Response, Cookie, Depends, Query
@@ -14,13 +13,15 @@ from ai import explain_results, process_question, resolve_question
 from security import validate_and_execute_sql
 from sessions import create_session, get_session, revoke_session, cleanup_expired_sessions
 from audit import log_event, get_audit_logs
-from sqlite_db import DB_PATH
+from sqlite_db import DB_PATH, initialize_database
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
     print("Lifespan startup executed", flush=True)
+
+    initialize_database()
 
     if DB_PATH.is_file():
         print("SQLite found. Running session cleanup.", flush=True)
