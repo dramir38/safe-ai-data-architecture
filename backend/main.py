@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException, Response, Cookie, Depends, Query
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
+from datetime import date
 
 from users import (generate_password, change_password, get_user_id,
 get_password_hash, delete_user, get_user_role, change_user_role, add_user, manager_get_users, admin_get_users)
@@ -12,7 +13,7 @@ from auth import password_match, hash_password, verify_password
 from ai import explain_results, process_question, resolve_question
 from security import validate_and_execute_sql
 from sessions import create_session, get_session, revoke_session, cleanup_expired_sessions
-from audit import log_event, get_audit_logs
+from audit import log_event, get_audit_logs, count_audit_logs, get_audit_log_filter_options
 from sqlite_db import DB_PATH, initialize_database
 
 
@@ -633,16 +634,40 @@ def get_users_for_admin(
     return current_users
 
 # ADMIN ONLY - Retrieve application audit logs
-@app.get("/api/logs")
+@app.get('/api/logs')
 def view_logs(
     limit: int = Query(default=50, ge=1, le=100),
+    page: int = Query(default=1, ge=1),
     request_id: str | None = None,
     username: str | None = None,
-    admin: dict = Depends(require_admin)
+    event_type: str | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    admin: dict = Depends(require_admin),
 ):
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(status_code=422, detail='From date must not be after To date.')
+
+    from_day = start_date.isoformat() if start_date else None
+    to_day = end_date.isoformat() if end_date else None
+    filters = {
+        'request_id': request_id,
+        'username': username,
+        'event_type': event_type,
+        'start_date': from_day,
+        'end_date': to_day,
+    }
+    total = count_audit_logs(**filters)
+    logs = get_audit_logs(limit=limit, offset=(page - 1) * limit, **filters)
+
     return {
-        "status": "success",
-        "logs": get_audit_logs(limit, request_id, username)
+        'status': 'success',
+        'logs': logs,
+        'total': total,
+        'page': page,
+        'page_size': limit,
+        'pages': max(1, (total + limit - 1) // limit),
+        'filters': get_audit_log_filter_options(),
     }
 
 # ADMIN ONLY - Change user role

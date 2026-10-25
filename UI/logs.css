@@ -1,0 +1,185 @@
+/* Logs-specific layout and dashboard fallbacks. admin.css loads first. */
+:root{--navy:#111827;--navy-2:#1d2638;--bg:#f7f8fc;--panel:#fff;--text:#17213a;--muted:#7c879e;--line:#e4e9f2;--purple:#5b43dc;--green:#29a36a;--red:#d95b51;--blue:#4f70f5}
+body{background:var(--bg);color:var(--text)}button,input,select{font:inherit}a{color:inherit}button{cursor:pointer}
+.dashboard-shell{min-height:100vh;display:grid;grid-template-columns:252px minmax(0,1fr)}.sidebar{background:var(--navy);color:#edf1ff;padding:25px 17px 18px;display:flex;flex-direction:column;min-height:100vh}.main-nav{display:grid;gap:6px}.main-nav a{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:9px;text-decoration:none;color:#bfc9df;font-weight:550}.main-nav a:hover,.main-nav a.active{background:#25304a;color:#fff}.main-nav a.active{box-shadow:inset 3px 0 0 #8976ff}.main-nav a span{width:18px;text-align:center}.sidebar-spacer{flex:1}.protected-card{background:#192337;border:1px solid #354158;border-radius:12px;padding:15px;margin-top:28px}.protected-card strong{display:inline-block;font-size:12px;margin-left:7px}.protected-card p{color:#aab5d0;font-size:12px;line-height:1.6;margin:9px 0 0}.live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#28b778}.sidebar-bottom{display:flex;align-items:center;gap:10px;padding:20px 3px 0;margin-top:16px;border-top:1px solid #344055}.avatar{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#4934a9;color:#fff;font-size:11px;font-weight:800;flex-shrink:0}.user-label{flex:1;min-width:0}.user-label strong,.user-label small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.user-label strong{font-size:12px}.user-label small{font-size:11px;color:#aab5d0;margin-top:3px}.sidebar-bottom button{border:0;background:transparent;color:#ced7eb;font-size:20px}
+.main-content{min-width:0;padding:32px clamp(20px,3.3vw,48px) 20px}.topbar{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:27px}.eyebrow{color:var(--purple);font-size:10px;font-weight:800;letter-spacing:1.5px}.topbar h1{font-size:29px;letter-spacing:-.7px;margin:7px 0}.topbar p{font-size:13px;color:var(--muted);margin:0}.top-actions{display:flex;align-items:center;flex-wrap:wrap;gap:13px}.environment{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}.theme-toggle{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--panel);color:var(--text);font-size:12px}.text-link{color:var(--purple);text-decoration:none;font-size:12px;font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 22px rgba(26,38,68,.04)}.filter-panel,.log-table-panel{padding:22px;margin-bottom:20px}.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.panel-heading h2{font-size:15px;margin:0 0 5px}.panel-heading p{color:var(--muted);font-size:11px;margin:0}.audit-label{white-space:nowrap;background:#eaf7ef;color:#26845a;border-radius:18px;padding:7px 11px;font-size:10px;font-weight:750}.filter-grid{display:grid;grid-template-columns:minmax(125px,1fr) minmax(155px,1.2fr) minmax(175px,1.3fr) auto;gap:12px;align-items:end}.filter-field label{display:block;font-size:10px;font-weight:750;color:var(--muted);margin:0 0 8px}.filter-field select,.filter-field input{width:100%;min-width:0;height:41px;border:1px solid var(--line);border-radius:8px;padding:0 11px;color:var(--text);background:var(--panel);font-size:12px}.filter-field select:focus,.filter-field input:focus{outline:2px solid #a79aff;outline-offset:1px}.filter-actions{display:flex;gap:7px}.btn{height:41px;border-radius:8px;padding:0 13px;white-space:nowrap;font-size:11px;font-weight:700}.btn-primary{background:var(--purple);color:white;border:1px solid var(--purple)}.btn-secondary{background:var(--panel);color:var(--text);border:1px solid var(--line)}.log-summary{display:flex;justify-content:space-between;gap:12px;margin-bottom:13px}.result-count{font-size:11px;color:var(--muted)}.result-count strong{color:var(--text)}
+.table-wrap{overflow-x:auto}table{width:100%;min-width:820px;border-collapse:collapse;text-align:left}th{background:var(--bg);color:var(--muted);font-size:10px;letter-spacing:.4px;font-weight:750;padding:13px 12px}td{border-bottom:1px solid var(--line);padding:14px 12px;font-size:12px;vertical-align:middle}tbody tr:last-child td{border-bottom:0}.user-name{font-weight:700}.user-role{display:block;color:var(--muted);margin-top:4px;font-size:10px}.event-cell{display:flex;align-items:center;gap:9px;font-weight:650}.event-icon{width:29px;height:29px;display:grid;place-items:center;flex-shrink:0;background:#f0edff;border-radius:8px;color:var(--purple);font-size:13px}.event-icon.warn{background:#fff2e4;color:#a5631a}.event-icon.danger{background:#fff0ef;color:#c44d44}.event-icon.blue{background:#edf1ff;color:#4f70f5}.status{display:inline-block;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:750;white-space:nowrap}.status.approved{color:#1c8654;background:#e7f7ed}.status.blocked,.status.failed{color:#c44d44;background:#ffefee}.status.changed,.status.info{color:#5943c1;background:#f0edff}.details-text{display:block;max-width:400px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:11px}.empty-state{padding:30px 12px;text-align:center;color:var(--muted);font-size:12px}.table-footer{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:15px;margin-top:5px;color:var(--muted);font-size:10px}.page-footer{color:var(--muted);text-align:center;font-size:10px;padding:8px 0 10px}.page-footer span{margin:0 8px}
+.dashboard-shell.dark{--bg:#0c1424;--panel:#152138;--text:#f3f6ff;--muted:#a9b7cf;--line:#30405b;--purple:#9984ff}.dashboard-shell.dark .audit-label{background:#163e2d;color:#a5e5bf}.dashboard-shell.dark .event-icon{background:#302764;color:#c0b6ff}.dashboard-shell.dark .event-icon.danger{background:#482725;color:#ffaaa4}.dashboard-shell.dark .event-icon.warn{background:#49351f;color:#f0bc75}.dashboard-shell.dark .event-icon.blue{background:#202e55;color:#aabaff}.dashboard-shell.dark .status.approved{background:#163e2d;color:#a5e5bf}.dashboard-shell.dark .status.blocked,.dashboard-shell.dark .status.failed{background:#482725;color:#ffaaa4}.dashboard-shell.dark .status.info,.dashboard-shell.dark .status.changed{background:#302764;color:#c0b6ff}
+@media(max-width:1150px){.filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-actions{grid-column:1/-1}}
+@media(max-width:790px){.dashboard-shell{grid-template-columns:1fr}.sidebar{min-height:0;padding:14px 18px}.sidebar .brand{padding-bottom:12px}.sidebar .protected-card,.sidebar .sidebar-bottom,.sidebar .sidebar-spacer{display:none}.main-nav{display:flex;flex-wrap:wrap}.main-nav a{padding:9px}.topbar{flex-direction:column;align-items:flex-start}.main-content{padding:22px 16px}}
+@media(max-width:540px){.filter-grid{grid-template-columns:1fr}.filter-actions{grid-column:auto}.filter-actions .btn{flex:1}.filter-panel,.log-table-panel{padding:15px}.panel-heading,.log-summary,.table-footer{flex-wrap:wrap}.environment{display:none}}
+
+/* Paginated log viewer: keep the table inside its card and scroll within it. */
+.filter-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+}
+.filter-actions { justify-content: flex-end; }
+.log-table-panel { min-width: 0; }
+.table-wrap {
+  max-height: min(54vh, 560px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.table-wrap table {
+  width: 100%;
+  min-width: 820px;
+  table-layout: fixed;
+}
+.table-wrap th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  box-shadow: 0 1px 0 var(--line);
+}
+.table-wrap td { padding: 10px 12px; overflow: hidden; }
+.table-wrap .col-time { width: 19%; }
+.table-wrap .col-user { width: 14%; }
+.table-wrap .col-event { width: 19%; }
+.table-wrap .col-status { width: 12%; }
+.table-wrap .col-details { width: 36%; }
+.table-wrap .details-text { display: block; max-width: 100%; }
+.table-wrap .event-cell { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 0 12px; }
+.page-label { color: var(--muted); font-size: 12px; }
+.page-actions { display: flex; gap: 8px; }
+.page-actions button:disabled, .filter-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.table-wrap:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; }
+@media (max-width: 1150px) {
+  .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-actions { grid-column: auto; justify-content: stretch; }
+  .filter-actions .btn { flex: 1; }
+}
+@media (max-width: 540px) {
+  .filter-grid { grid-template-columns: 1fr; }
+  .pagination { align-items: flex-start; flex-direction: column; }
+  .page-actions { width: 100%; }
+  .page-actions button { flex: 1; }
+  .table-wrap { max-height: 50vh; }
+}
+/* Keep the entire Logs screen inside the desktop viewport.
+   Only the audit table scrolls; on smaller screens the page scrolls normally. */
+@media (min-width: 791px) {
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .dashboard-shell {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .sidebar {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .main-content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+
+  .topbar {
+  }
+
+/* Keep the page within the browser window */
+@media (min-width: 791px) and (min-height: 640px) {
+
+    html,
+    body {
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .dashboard-shell {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr);
+        overflow: hidden;
+    }
+
+    .dashboard-shell > .main-content {
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    /* Keep header, filters, and footer visible */
+    .main-content > .topbar,
+    .main-content > .filter-panel,
+    .main-content > .page-footer {
+        flex: 0 0 auto;
+    }
+
+    /* Allow the logs panel to use remaining space */
+    .main-content > .log-table-panel {
+        flex: 1 1 0;
+        min-height: 0;
+        min-width: 0;
+
+        display: grid;
+        grid-template-rows:
+            auto
+            auto
+            minmax(0, 1fr)
+            auto
+            auto
+            auto;
+
+        overflow: hidden;
+    }
+
+    /* Only the log records should scroll */
+    .log-table-panel > .table-wrap {
+        min-height: 0;
+        height: 100%;
+        max-height: none;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+
+    /* Keep pagination below the scrollable table */
+    .log-table-panel > .pagination,
+    .log-table-panel > .table-footer {
+        position: relative;
+        z-index: 1;
+        min-height: 0;
+        background: var(--panel);
+    }
+}
+
+
+/* Fix dark mode background and text */
+.dashboard-shell.dark {
+    background: var(--bg);
+    color: var(--text);
+}
+
+/* Ensure table text remains visible */
+.dashboard-shell.dark .log-table-panel,
+.dashboard-shell.dark .filter-panel {
+    color: var(--text);
+}
+
+/* Fix the date picker icons in dark mode */
+.dashboard-shell.dark input[type="date"] {
+    color-scheme: dark;
+}

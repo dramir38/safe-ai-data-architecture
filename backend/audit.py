@@ -73,33 +73,118 @@ def log_event(
 
     return request_id
 
+def _audit_where(
+    request_id: str | None = None,
+    username: str | None = None,
+    event_type: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+) -> tuple[str, list]:
+    clauses = []
+    params = []
+
+    if request_id:
+        clauses.append('a.request_id = ?')
+        params.append(request_id)
+
+    if username:
+        # Names of deleted accounts are unavailable after the LEFT JOIN.
+        # These are displayed as "User #<id>" in the frontend.
+        clauses.append('''
+            COALESCE(u.username,
+                CASE WHEN a.user_id IS NULL THEN 'System'
+                     ELSE 'User #' || a.user_id END) = ?
+        ''')
+        params.append(username)
+
+    if event_type:
+        clauses.append('a.event_type = ?')
+        params.append(event_type)
+
+    # SQLite date() interprets timestamp offsets and compares calendar days in UTC.
+    # Both endpoints are inclusive. This accepts the ISO timestamps in audit_logs.
+    if start_date:
+        clauses.append('date(a.timestamp) >= ?')
+        params.append(start_date)
+    if end_date:
+        clauses.append('date(a.timestamp) <= ?')
+        params.append(end_date)
+
+    return ('WHERE ' + ' AND '.join(clauses) if clauses else ''), params
+
+
 def get_audit_logs(
     limit: int = 50,
     request_id: str | None = None,
-    username: str | None = None
+    username: str | None = None,
+    *,
+    offset: int = 0,
+    event_type: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
 ) -> list[dict]:
-
     if not 1 <= limit <= 100:
-        raise ValueError("Limit must be between 1 and 100.")
+        raise ValueError('Limit must be between 1 and 100.')
+    if offset < 0:
+        raise ValueError('Offset must not be negative.')
 
+    where, params = _audit_where(request_id, username, event_type, start_date, end_date)
     with closing(get_connection()) as conn:
-        cursor = conn.execute(
-            """
-            SELECT
-                audit_logs.*,
-                users.username
-            FROM audit_logs
-            LEFT JOIN users
-                ON audit_logs.user_id = users.user_id
-            WHERE
-                (? IS NULL OR audit_logs.request_id = ?)
-                AND
-                (? IS NULL OR users.username = ?)
-            ORDER BY audit_logs.log_id DESC
-            LIMIT ?
-            """,
-            (request_id, request_id, username, username, limit)
-        )
+        rows = conn.execute(
+            f'''
+            SELECT a.*, u.username
+            FROM audit_logs AS a
+            LEFT JOIN users AS u ON a.user_id = u.user_id
+            {where}
+            ORDER BY a.log_id DESC
+            LIMIT ? OFFSET ?
+            ''',
+            (*params, limit, offset),
+        ).fetchall()
+    return [dict(row) for row in rows]
 
-        rows = cursor.fetchall()
-        return [dict(row) for row in rows]
+
+def count_audit_logs(
+    request_id: str | None = None,
+    username: str | None = None,
+    event_type: str | None = None,
+    start_date: str | None = None,
+    end_date: str | None = None,
+) -> int:
+    where, params = _audit_where(request_id, username, event_type, start_date, end_date)
+    with closing(get_connection()) as conn:
+        row = conn.execute(
+            f'''
+            SELECT COUNT(*)
+            FROM audit_logs AS a
+            LEFT JOIN users AS u ON a.user_id = u.user_id
+            {where}
+            ''',
+            params,
+        ).fetchone()
+    return int(row[0])
+
+
+def get_audit_log_filter_options() -> dict:
+    # Use the entire audit history, not only the current 50 records.
+    with closing(get_connection()) as conn:
+        user_rows = conn.execute('''
+            SELECT DISTINCT COALESCE(
+                u.username,
+                CASE WHEN a.user_id IS NULL THEN 'System'
+                     ELSE 'User #' || a.user_id END
+            ) AS name
+            FROM audit_logs AS a
+            LEFT JOIN users AS u ON a.user_id = u.user_id
+            ORDER BY name COLLATE NOCASE
+        ''').fetchall()
+        type_rows = conn.execute('''
+            SELECT DISTINCT event_type
+            FROM audit_logs
+            WHERE event_type IS NOT NULL AND event_type <> ''
+            ORDER BY event_type COLLATE NOCASE
+        ''').fetchall()
+    return {
+        'users': [row[0] for row in user_rows if row[0]],
+        'event_types': [row[0] for row in type_rows],
+    }

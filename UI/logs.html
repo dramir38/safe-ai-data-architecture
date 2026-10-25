@@ -1,96 +1,128 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>System Logs | Safe AI</title>
   <link rel="stylesheet" href="admin.css">
-  <style>
-    .logs-intro{display:flex;align-items:center;gap:10px;margin:0 0 22px;color:var(--muted);font-size:12px}
-    .shield-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#efedff;color:var(--purple);font-size:17px}
-    .filter-panel{padding:20px;margin-bottom:18px}
-    .filter-title{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
-    .filter-title h2{font-size:14px;margin:0 0 5px}.filter-title p{margin:0;color:var(--muted);font-size:11px}
-    .filter-grid{display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1.3fr) auto;gap:14px;align-items:end}
-    .filter-field label{display:block;font-size:11px;font-weight:700;color:#66728a;margin-bottom:8px}
-    .filter-field select,.filter-field input{width:100%;height:42px;border:1px solid var(--line);border-radius:9px;padding:0 12px;background:var(--panel);color:var(--text);font:inherit;font-size:12px;outline:none}
-    .filter-field select:focus,.filter-field input:focus{border-color:var(--purple);box-shadow:0 0 0 3px #7052e81a}
-    .filter-actions{display:flex;gap:8px}.btn{height:42px;border-radius:9px;padding:0 15px;font:inherit;font-size:11px;font-weight:750;cursor:pointer;white-space:nowrap}
-    .btn-primary{border:1px solid var(--purple);background:var(--purple);color:#fff}.btn-secondary{border:1px solid var(--line);background:var(--panel);color:var(--text)}
-    .log-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px}.result-count{font-size:12px;color:var(--muted)}.result-count strong{color:var(--text)}
-    .live-label{display:inline-flex;align-items:center;gap:7px;font-size:10px;color:#238b5b;background:#e9f8f0;padding:7px 10px;border-radius:20px;font-weight:750}
-    .log-table-panel{padding:20px}.log-table-panel .panel-heading{margin-bottom:18px}.log-table-panel table{min-width:800px}
-    .event-cell{display:flex;align-items:center;gap:9px;color:var(--text);font-weight:650}.event-icon{width:29px;height:29px;border-radius:8px;background:#f0edff;color:var(--purple);display:grid;place-items:center;font-size:13px;flex-shrink:0}
-    .event-icon.warn{background:#fff3e6;color:#b56a16}.event-icon.danger{background:#fff0ef;color:#d45149}.event-icon.blue{background:#edf1ff;color:#4f70f5}
-    .user-name{font-weight:650;color:var(--text)}.user-role{display:block;font-size:10px;color:var(--muted);margin-top:3px}
-    .status.info{background:#edf1ff;color:#4f70f5}.status.failed{background:#fff0ef;color:#d45149}.status.changed{background:#f1edff;color:#6749d6}
-    .details-text{max-width:300px;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}.empty-state{padding:40px 12px;text-align:center;color:var(--muted);font-size:12px}
-    .table-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:14px;margin-top:4px;color:var(--muted);font-size:10px}
-    .dashboard-shell.dark .shield-icon,.dashboard-shell.dark .event-icon{background:#302764;color:#c0b6ff}.dashboard-shell.dark .event-icon.warn{background:#49351f;color:#f0bc75}.dashboard-shell.dark .event-icon.danger{background:#482725;color:#ffaaa4}.dashboard-shell.dark .event-icon.blue{background:#202e55;color:#aabaff}.dashboard-shell.dark .live-label{background:#173b2d;color:#9fe0bb}.dashboard-shell.dark .status.info{background:#202e55}.dashboard-shell.dark .status.failed{background:#482725}.dashboard-shell.dark .status.changed{background:#302764}
-    @media(max-width:900px){.filter-grid{grid-template-columns:1fr 1fr}.filter-actions{grid-column:1/-1}.filter-actions .btn{flex:1}}
-    @media(max-width:600px){.filter-grid{grid-template-columns:1fr}.filter-actions{grid-column:auto}.filter-title{display:block}.live-label{margin-top:10px}.log-table-panel{padding:13px}.filter-panel{padding:15px}.log-summary{align-items:flex-start;flex-direction:column}}
-  </style>
+  <link rel="stylesheet" href="logs.css">
+  <script src="logs.js" defer></script>
 </head>
 <body>
-<div class="dashboard-shell">
-  <aside class="sidebar">
-    <a class="brand" href="index.html"><span class="brand-mark">SA</span><span><strong>Safe AI</strong><small>Data Architecture</small></span></a>
-    <nav class="main-nav"><a href="index.html"><span>⌂</span> Home / AI Chat</a><a href="admin.html"><span>▦</span> Dashboard</a><a class="active" href="logs.html"><span>≡</span> Logs</a></nav>
-    <div class="sidebar-spacer"></div><div class="protected-card"><span class="live-dot"></span><strong>System protected</strong><p>Review account activity and security-related events in one place.</p></div>
-    <div class="sidebar-bottom"><div class="avatar">AD</div><div class="user-label"><strong>Admin User</strong><small>Administrator</small></div><button type="button" title="Account menu">⋯</button></div>
-  </aside>
-  <main class="main-content">
-    <header class="topbar"><div><span class="eyebrow">AUDIT &amp; MONITORING</span><h1>System Logs</h1><p>Search account activity and review important system events.</p></div><div class="top-actions"><span class="environment"><i class="live-dot"></i> Sandbox environment</span><button class="theme-toggle" id="themeToggle" type="button">◐ <span>Toggle theme</span></button><a class="text-link" href="admin.html">← Dashboard</a></div></header>
-    <div class="logs-intro"><span class="shield-icon">⌁</span><span>Use the filters below to narrow audit records by user and event type.</span></div>
-    <section class="panel filter-panel" aria-label="Log filters">
-      <div class="filter-title"><div><h2>Filter audit events</h2><p>Select one or both filters, then apply them to the log list.</p></div><span class="live-label"><i class="live-dot"></i> Audit trail</span></div>
-      <div class="filter-grid">
-        <div class="filter-field"><label for="userFilter">ADMIN / USER</label><select id="userFilter"><option value="all">All users</option><option value="Alexander Tucker">Alexander Tucker · Admin</option><option value="Justin Gonzalez">Justin Gonzalez · Admin</option><option value="Patrick Oloruntoba">Patrick Oloruntoba · Admin</option><option value="David Ramirez">David Ramirez · Admin</option><option value="Omari Edwards">Omari Edwards · Admin</option><option value="Sarah Johnson">Sarah Johnson · Manager</option><option value="Mike Chen">Mike Chen · User</option><option value="System">System</option></select></div>
-        <div class="filter-field"><label for="eventFilter">EVENT TYPE</label><select id="eventFilter"><option value="all">All event types</option>
-          <option value="login">Login</option><option value="logout">Logout</option>
-          <option value="query_received">Query received</option><option value="AI">AI processing</option>
-          <option value="clarification_requested">Clarification requested</option><option value="clarification_resolution">Clarification resolution</option><option value="clarification_resolved">Clarification resolved</option>
-          <option value="sql_generation">SQL generation</option><option value="sql_generated">SQL generated</option>
-          <option value="security_proxy">Security proxy</option><option value="security_validation">Security validation</option><option value="AI_explanation">AI explanation</option>
-          <option value="user_creation">User creation</option><option value="user_deletion">User deletion</option><option value="role_change">Role change</option><option value="password_change">Password change</option></select></div>
-        <div class="filter-actions"><button class="btn btn-primary" id="applyFilters" type="button">Apply filters</button><button class="btn btn-secondary" id="clearFilters" type="button">Clear</button></div>
+  <div class="dashboard-shell" id="dashboardShell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html" aria-label="Safe AI chat home">
+        <span class="brand-mark">SA</span>
+        <span><strong>Safe AI</strong><small>Data Architecture</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="index.html"><span>⌂</span> Home / AI Chat</a>
+        <a href="index.html#conversation"><span>▤</span> Chats</a>
+        <a href="admin.html"><span>▦</span> Dashboard</a>
+        <a class="active" href="logs.html" aria-current="page"><span>≡</span> Logs</a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="protected-card">
+        <span class="live-dot"></span>
+        <strong>System protected</strong>
+        <p>Review account activity and security-related events in one place.</p>
       </div>
-    </section>
-    <section class="panel log-table-panel">
-      <div class="panel-heading"><div><h2>Audit event history</h2><p>Event categories match the event_type values recorded by the FastAPI backend.</p></div><span class="text-link" id="exportHint">Protected admin view</span></div>
-      <div class="log-summary"><span class="result-count">Showing <strong id="shownCount">8</strong> of <strong id="totalCount">8</strong> events</span><span class="result-count">Newest events first</span></div>
-      <div class="table-wrap"><table><thead><tr><th>TIMESTAMP</th><th>USER</th><th>EVENT TYPE</th><th>STATUS</th><th>DETAILS</th></tr></thead><tbody id="logRows">
-<tr><td>2026-10-23 16:42:18</td><td><span class="user-name">Omari Edwards</span><span class="user-role">Administrator</span></td><td><span class="event-cell"><span class="event-icon blue">⌕</span>Query</span></td><td><span class="status approved">Approved</span></td><td><span class="details-text">Requested a customer sales summary</span></td></tr>
-<tr><td>2026-10-23 16:38:04</td><td><span class="user-name">Sarah Johnson</span><span class="user-role">Manager</span></td><td><span class="event-cell"><span class="event-icon">⇄</span>Role change</span></td><td><span class="status changed">Changed</span></td><td><span class="details-text">Role updated from User to Manager</span></td></tr>
-<tr><td>2026-10-23 16:31:52</td><td><span class="user-name">Omari Edwards</span><span class="user-role">Administrator</span></td><td><span class="event-cell"><span class="event-icon">＋</span>User change</span></td><td><span class="status approved">Success</span></td><td><span class="details-text">Created account for Jordan Lee</span></td></tr>
-<tr><td>2026-10-23 16:24:11</td><td><span class="user-name">Mike Chen</span><span class="user-role">User</span></td><td><span class="event-cell"><span class="event-icon danger">⌕</span>Query</span></td><td><span class="status blocked">Blocked</span></td><td><span class="details-text">Query blocked by security policy</span></td></tr>
-<tr><td>2026-10-23 16:17:39</td><td><span class="user-name">Omari Edwards</span><span class="user-role">Administrator</span></td><td><span class="event-cell"><span class="event-icon blue">⌑</span>Password change</span></td><td><span class="status approved">Success</span></td><td><span class="details-text">Password updated successfully</span></td></tr>
-<tr><td>2026-10-23 16:08:26</td><td><span class="user-name">Omari Edwards</span><span class="user-role">Administrator</span></td><td><span class="event-cell"><span class="event-icon danger">−</span>User deletion</span></td><td><span class="status approved">Success</span></td><td><span class="details-text">Deactivated account for Taylor Brooks</span></td></tr>
-<tr><td>2026-10-23 15:54:03</td><td><span class="user-name">Sarah Johnson</span><span class="user-role">Manager</span></td><td><span class="event-cell"><span class="event-icon blue">⌕</span>Query</span></td><td><span class="status approved">Approved</span></td><td><span class="details-text">Requested monthly revenue totals</span></td></tr>
-<tr><td>2026-10-23 15:41:47</td><td><span class="user-name">System</span><span class="user-role">System</span></td><td><span class="event-cell"><span class="event-icon">✓</span>User change</span></td><td><span class="status info">Info</span></td><td><span class="details-text">Access policy validation completed</span></td></tr>
-</tbody></table><div class="empty-state" id="emptyState" hidden>No audit events match these filters. Try a different user or event type.</div></div>
-      <div class="table-footer"><span>Sample rows for interface preview · connect to /api/logs for live audit data</span><span>Access restricted to administrators</span></div>
-    </section>
-    <footer class="page-footer">Safe AI Data Architecture <span>•</span> Audit and monitoring</footer>
-  </main>
-</div>
-<script>
-const events = [
- {time:'2026-10-23 16:42:18',user:'Omari Edwards',role:'Administrator',type:'query_received',label:'Query received',status:'Approved',statusClass:'approved',detail:'Requested a customer sales summary',icon:'⌕',iconClass:'blue'},
- {time:'2026-10-23 16:38:04',user:'Sarah Johnson',role:'Manager',type:'role_change',label:'Role change',status:'Changed',statusClass:'changed',detail:'Role updated from User to Manager',icon:'⇄',iconClass:''},
- {time:'2026-10-23 16:31:52',user:'Omari Edwards',role:'Administrator',type:'user_creation',label:'User creation',status:'Success',statusClass:'approved',detail:'Created account for Jordan Lee',icon:'＋',iconClass:''},
- {time:'2026-10-23 16:24:11',user:'Mike Chen',role:'User',type:'query_received',label:'Query received',status:'Blocked',statusClass:'blocked',detail:'Query blocked by security policy',icon:'⌕',iconClass:'danger'},
- {time:'2026-10-23 16:17:39',user:'Omari Edwards',role:'Administrator',type:'password_change',label:'Password change',status:'Success',statusClass:'approved',detail:'Password updated successfully',icon:'⌑',iconClass:'blue'},
- {time:'2026-10-23 16:08:26',user:'Omari Edwards',role:'Administrator',type:'user_deletion',label:'User deletion',status:'Success',statusClass:'approved',detail:'Deactivated account for Taylor Brooks',icon:'−',iconClass:'danger'},
- {time:'2026-10-23 15:54:03',user:'Sarah Johnson',role:'Manager',type:'query_received',label:'Query received',status:'Approved',statusClass:'approved',detail:'Requested monthly revenue totals',icon:'⌕',iconClass:'blue'},
- {time:'2026-10-23 15:41:47',user:'System',role:'System',type:'user_creation',label:'User creation',status:'Info',statusClass:'info',detail:'Access policy validation completed',icon:'✓',iconClass:''}
-];
-const rows=document.getElementById('logRows');
-function render(list){rows.innerHTML='';list.forEach(e=>{const tr=document.createElement('tr');tr.innerHTML=`<td>${e.time}</td><td><span class="user-name">${e.user}</span><span class="user-role">${e.role}</span></td><td><span class="event-cell"><span class="event-icon ${e.iconClass}">${e.icon}</span>${e.label}</span></td><td><span class="status ${e.statusClass}">${e.status}</span></td><td><span class="details-text" title="${e.detail}">${e.detail}</span></td>`;rows.appendChild(tr)});document.getElementById('shownCount').textContent=list.length;document.getElementById('totalCount').textContent=events.length;document.getElementById('emptyState').hidden=list.length!==0;}
-function apply(){const user=document.getElementById('userFilter').value;const type=document.getElementById('eventFilter').value;render(events.filter(e=>(user==='all'||e.user===user)&&(type==='all'||e.type===type)));}
-document.getElementById('applyFilters').addEventListener('click',apply);
-document.getElementById('clearFilters').addEventListener('click',()=>{document.getElementById('userFilter').value='all';document.getElementById('eventFilter').value='all';apply()});
-document.getElementById('userFilter').addEventListener('change',apply);document.getElementById('eventFilter').addEventListener('change',apply);
-document.getElementById('themeToggle').addEventListener('click',()=>document.querySelector('.dashboard-shell').classList.toggle('dark'));
-render(events);
-</script>
-</body></html>
+      <div class="sidebar-bottom">
+        <span class="avatar" id="sidebarAvatar">SA</span>
+        <div class="user-label">
+          <strong id="sidebarName">Safe AI User</strong>
+          <small id="sidebarRole">Sandbox</small>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">AUDIT &amp; MONITORING</span>
+          <h1>System Logs</h1>
+          <p>Search account activity and review important system events.</p>
+        </div>
+        <div class="top-actions">
+          <span class="environment"><span class="live-dot"></span> Sandbox environment</span>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">☾ <span>Dark mode</span></button>
+          <a class="text-link" href="admin.html">← Dashboard</a>
+        </div>
+      </header>
+
+      <section class="panel filter-panel" aria-label="Log filters">
+        <div class="panel-heading">
+          <div>
+            <h2>Filter audit events</h2>
+            <p>Filter the full audit history. Dates are interpreted in UTC.</p>
+          </div>
+          <span class="audit-label">● Audit trail</span>
+        </div>
+        <div class="filter-grid">
+          <div class="filter-field">
+            <label for="userFilter">USER</label>
+            <select id="userFilter"><option value="all">All users</option></select>
+          </div>
+          <div class="filter-field">
+            <label for="eventFilter">EVENT TYPE</label>
+            <select id="eventFilter"><option value="all">All event types</option></select>
+          </div>
+          <div class="filter-field">
+            <label for="requestFilter">REQUEST ID (EXACT)</label>
+            <input id="requestFilter" type="search" placeholder="Paste a request ID" autocomplete="off">
+          </div>
+          <div class="filter-field">
+            <label for="startDate">FROM DATE (UTC)</label>
+            <input id="startDate" type="date">
+          </div>
+          <div class="filter-field">
+            <label for="endDate">TO DATE (UTC)</label>
+            <input id="endDate" type="date">
+          </div>
+          <div class="filter-actions">
+            <button class="btn btn-primary" id="applyFilters" type="button">Apply</button>
+            <button class="btn btn-secondary" id="clearFilters" type="button">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel log-table-panel" aria-labelledby="auditHeading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="auditHeading">Audit event history</h2>
+            <p>50 records per page, newest first.</p>
+          </div>
+          <button class="btn btn-secondary" id="refreshLogs" type="button">↻ Refresh</button>
+        </div>
+        <div class="log-summary">
+          <span class="result-count">Showing <strong id="shownCount">0</strong> of <strong id="totalCount">0</strong> matching events</span>
+          <span class="result-count" id="loadStatus" role="status" aria-live="polite">Loading records…</span>
+        </div>
+        <div class="table-wrap" role="region" tabindex="0" aria-label="Scrollable audit event table">
+          <table>
+            <colgroup>
+              <col class="col-time"><col class="col-user"><col class="col-event"><col class="col-status"><col class="col-details">
+            </colgroup>
+            <thead><tr><th>TIMESTAMP</th><th>USER</th><th>EVENT TYPE</th><th>STATUS</th><th>DETAILS</th></tr></thead>
+            <tbody id="logRows"></tbody>
+          </table>
+        </div>
+        <p class="empty-state" id="emptyState" hidden>No audit records match these filters.</p>
+        <div class="pagination" aria-label="Audit log pages">
+          <span class="page-label" id="pageLabel">Page 1 of 1</span>
+          <div class="page-actions">
+            <button class="btn btn-secondary" id="prevPage" type="button" disabled>← Previous</button>
+            <button class="btn btn-secondary" id="nextPage" type="button" disabled>Next →</button>
+          </div>
+        </div>
+        <div class="table-footer">
+          <span>Live data from <code>/api/logs</code></span>
+          <span>Administrator access required</span>
+        </div>
+      </section>
+      <footer class="page-footer">Safe AI Data Architecture <span>•</span> Audit and monitoring</footer>
+    </main>
+  </div>
+</body>
+</html>
+

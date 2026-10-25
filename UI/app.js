@@ -26,11 +26,19 @@ fetch('/api/me', {
 
   return response.json();
 })
+
 .then(user => {
-  if (user) {
-    // Backend verified the session
-    document.documentElement.style.visibility = 'visible';
-  }
+    if (user) {
+
+        // Display admin navigation only for administrators
+        const isAdmin =
+            String(user.role || '').toLowerCase() === 'admin';
+
+        document.getElementById('adminNav').hidden = !isAdmin;
+
+        // Backend verified the session
+        document.documentElement.style.visibility = 'visible';
+    }
 })
 .catch(error => {
   console.error('Session validation failed:', error);
