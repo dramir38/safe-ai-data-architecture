@@ -43,9 +43,9 @@ def explain_results(question: str, columns: list, rows: list) -> str:
         raise RuntimeError(f"Failed to communicate with AI Agent for result explanation: {e}")
 
 
-def process_question(question: str) -> dict:
+def process_question(question: str, conversation_id: str | None = None) -> dict:
     """
-    Sends the user's question to the AI agent.
+    Sends the user's question and optional conversation ID to the AI agent.
 
     The agent checks whether clarification is needed
     before attempting to generate SQL.
@@ -55,6 +55,8 @@ def process_question(question: str) -> dict:
     payload = {
         "question": question
     }
+    if conversation_id:
+        payload["conversation_id"] = conversation_id
 
     try:
         response = requests.post(
@@ -71,8 +73,8 @@ def process_question(question: str) -> dict:
         return data
 
     except (
-        requests.exceptions.RequestException,
-        ValueError
+            requests.exceptions.RequestException,
+            ValueError
     ) as e:
         raise RuntimeError(
             f"Failed to process AI question: {e}"
@@ -80,9 +82,9 @@ def process_question(question: str) -> dict:
 
 
 def resolve_question(
-    original_question: str,
-    clarification_question: str,
-    user_answer: str
+        original_question: str,
+        clarification_question: str,
+        user_answer: str
 ) -> str:
     """
     Sends the original question, AI clarification question,
@@ -116,15 +118,15 @@ def resolve_question(
         resolved_question = data.get("resolved_question")
 
         if (
-            not isinstance(resolved_question, str)
-            or not resolved_question.strip()
+                not isinstance(resolved_question, str)
+                or not resolved_question.strip()
         ):
             raise ValueError("AI returned an empty resolved question.")
         return resolved_question.strip()
 
     except (
-        requests.exceptions.RequestException,
-        ValueError
+            requests.exceptions.RequestException,
+            ValueError
     ) as e:
         raise RuntimeError(
             f"Failed to resolve question: {e}"
