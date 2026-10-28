@@ -12,7 +12,7 @@ get_password_hash, delete_user, get_user_role, change_user_role, add_user, manag
 from auth import password_match, hash_password, verify_password
 from ai import explain_results, process_question, resolve_question
 from security import validate_and_execute_sql
-from sessions import create_session, get_session, revoke_session, cleanup_expired_sessions
+from sessions import create_session, get_session, revoke_session, revoke_all_user_sessions, cleanup_expired_sessions
 from audit import log_event, get_audit_logs, count_audit_logs, get_audit_log_filter_options
 from sqlite_db import DB_PATH, initialize_database
 
@@ -467,6 +467,7 @@ def process_query(
 @app.post("/api/change_password")
 def user_change_password(
     request: ChangePasswordRequest,
+    response: Response,
     current_user: dict = Depends(get_current_user)
 ):
 
@@ -487,6 +488,13 @@ def user_change_password(
         raise HTTPException(
             status_code=400,
             detail="New passwords do not match."
+        )
+
+    # Enforce the same 12-character minimum as initial administrator setup.
+    if len(request.new_password) < 12:
+        raise HTTPException(
+            status_code=400,
+            detail="New password must contain at least 12 characters."
         )
 
     # Step 2: Retrieve current password hash
@@ -510,6 +518,10 @@ def user_change_password(
     # Step 4: Hash and store the new password
     new_hash = hash_password(request.new_password)
     change_password(username, new_hash)
+
+    # Revoke all outstanding sessions, including the current browser session.
+    revoke_all_user_sessions(user_id)
+    response.delete_cookie(key="session", path="/")
 
     # Step 5: Record successful password change
     log_event(

@@ -93,8 +93,7 @@ body{background:var(--bg);color:var(--text)}button,input,select{font:inherit}a{c
     padding-bottom: 8px;
   }
 
-  .topbar {
-  }
+}
 
 /* Keep the page within the browser window */
 @media (min-width: 791px) and (min-height: 640px) {
@@ -182,4 +181,85 @@ body{background:var(--bg);color:var(--text)}button,input,select{font:inherit}a{c
 /* Fix the date picker icons in dark mode */
 .dashboard-shell.dark input[type="date"] {
     color-scheme: dark;
+}
+
+
+/* Shared account actions: Logs header (chat-page behavior, Logs styling). */
+.logs-account-wrap { position: relative; flex: 0 0 auto; }
+.logs-account-button {
+  display: flex; align-items: center; gap: 9px; min-width: 160px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); color: var(--text);
+  padding: 6px 9px; text-align: left; font-size: 12px;
+}
+.logs-account-button:hover,
+.logs-account-button[aria-expanded="true"] { border-color: var(--purple); }
+.logs-account-avatar {
+  width: 31px; height: 31px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 8px; background: #4934a9; color: #fff;
+  font-size: 11px; font-weight: 800;
+}
+.logs-account-summary { min-width: 0; flex: 1; }
+.logs-account-summary strong, .logs-account-summary small {
+  display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.logs-account-summary small { color: var(--muted); font-size: 10px; margin-top: 2px; }
+.logs-account-menu {
+  position: absolute; top: calc(100% + 7px); right: 0; z-index: 50;
+  width: 220px; border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px;
+  background: var(--panel); color: var(--text);
+  box-shadow: 0 16px 38px rgba(0,0,0,.22);
+}
+.logs-account-menu[hidden] { display: none !important; }
+.logs-account-heading { font-size: 10px; font-weight: 750; color: var(--muted); letter-spacing: 1px; }
+.logs-account-menu > strong, .logs-account-menu > span { display: block; margin-top: 5px; }
+.logs-account-menu > span { font-size: 11px; color: var(--muted); }
+.logs-account-divider { height: 1px; background: var(--line); margin: 12px 0; }
+.logs-account-action {
+  width: 100%; display: block; text-align: left; cursor: pointer;
+  margin-top: 8px; padding: 10px; font: inherit; font-size: 12px;
+  background: transparent; color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px;
+}
+.logs-account-action:hover { border-color: var(--purple); }
+.logs-signout-action { color: #e77b80; }
+.logs-account-action:disabled { opacity: .55; cursor: wait; }
+/* Topbar above filter panels so account dropdown is not hidden. */
+.main-content > .topbar { position: relative; z-index: 5; }
+
+.logs-password-dialog {
+  width: min(420px, calc(100vw - 30px));
+  max-height: calc(100dvh - 36px); overflow-y: auto;
+  border: 1px solid var(--line); border-radius: 16px;
+  padding: 26px; background: var(--panel); color: var(--text);
+  box-shadow: 0 25px 80px rgba(0,0,0,.35);
+}
+.logs-password-dialog::backdrop { background: rgba(8,12,26,.7); }
+.logs-password-form { display: flex; flex-direction: column; gap: 9px; }
+.logs-password-form h2 { font-size: 21px; margin: 0; }
+.logs-password-form > p:not(.logs-password-error) {
+  color: var(--muted); font-size: 13px; line-height: 1.5; margin: 3px 0 10px;
+}
+.logs-password-form label { font-size: 12px; font-weight: 700; margin-top: 6px; }
+.logs-password-form input {
+  width: 100%; padding: 12px; border: 1px solid var(--line);
+  border-radius: 9px; background: var(--panel); color: var(--text);
+  font: inherit; font-size: 13px;
+}
+.logs-password-form input:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+.logs-password-error { color: #e77b80; font-size: 12px; margin: 4px 0; }
+.logs-password-error[hidden] { display: none !important; }
+.logs-password-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.logs-password-actions button {
+  cursor: pointer; padding: 11px 12px; background: var(--panel); color: var(--text);
+  border: 1px solid var(--line); border-radius: 9px;
+}
+.logs-password-actions button[type="submit"] { background: #6546f5; border-color: #6546f5; color: #fff; }
+.logs-password-actions button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 540px) {
+  .logs-account-button { min-width: 0; }
+  .logs-account-summary { display: none; }
+  .logs-account-menu { right: 0; }
 }

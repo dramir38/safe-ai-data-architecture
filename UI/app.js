@@ -29,6 +29,17 @@ fetch('/api/me', {
 
 .then(user => {
     if (user) {
+        // Generate avatar initials from authenticated username
+        const username = user.username || 'Safe AI User';
+
+        const initials = username
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map(part => part.charAt(0).toUpperCase())
+            .join('');
+
+        document.getElementById('accountAvatar').textContent = initials;
 
         // Display admin navigation only for administrators
         const isAdmin =
@@ -284,9 +295,95 @@ document.addEventListener('click', event => {
 
 console.info('[Safe AI UI] Ready. Chat messages will be captured by sendMessage() and logged to the console.');
 
+// Sign out on the backend before clearing the display-only browser session.
 const logoutButton = document.getElementById('logoutButton');
-logoutButton?.addEventListener('click', () => {
-  sessionStorage.removeItem('safeAiSession');
-  localStorage.removeItem('safeAiSession');
-  window.location.replace('login.html');
+logoutButton?.addEventListener('click', async () => {
+  logoutButton.disabled = true;
+  try {
+    const response = await fetch('/api/logout', {
+      method: 'POST',
+      credentials: 'same-origin'
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    sessionStorage.removeItem('safeAiSession');
+    localStorage.removeItem('safeAiSession');
+    window.location.replace('login.html');
+  } catch (error) {
+    console.error('Sign-out failed:', error);
+    alert('Could not sign out. Please try again.');
+    logoutButton.disabled = false;
+  }
 });
+
+// Password changes are handled by the authenticated backend endpoint.
+const changePasswordButton = document.getElementById('changePasswordButton');
+const changePasswordDialog = document.getElementById('changePasswordDialog');
+const changePasswordForm = document.getElementById('changePasswordForm');
+const passwordError = document.getElementById('passwordError');
+const savePasswordButton = document.getElementById('savePasswordButton');
+
+changePasswordButton?.addEventListener('click', () => {
+  accountMenu.hidden = true;
+  accountButton.setAttribute('aria-expanded', 'false');
+  changePasswordDialog.showModal();
+  document.getElementById('currentPassword').focus();
+});
+
+document.getElementById('cancelPasswordButton')?.addEventListener('click', () => {
+  changePasswordDialog.close();
+});
+
+changePasswordDialog?.addEventListener('close', () => {
+  changePasswordForm.reset();
+  passwordError.hidden = true;
+  passwordError.textContent = '';
+});
+
+changePasswordForm?.addEventListener('submit', async event => {
+  event.preventDefault();
+  const oldPassword = document.getElementById('currentPassword').value;
+  const newPassword = document.getElementById('newPassword').value;
+  const confirmPassword = document.getElementById('confirmPassword').value;
+  passwordError.hidden = true;
+
+  if (newPassword.length < 12) {
+    passwordError.textContent = 'Your new password must contain at least 12 characters.';
+    passwordError.hidden = false;
+    return;
+  }
+  if (newPassword !== confirmPassword) {
+    passwordError.textContent = 'The new passwords do not match.';
+    passwordError.hidden = false;
+    return;
+  }
+
+  savePasswordButton.disabled = true;
+  try {
+    const response = await fetch('/api/change_password', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        old_password: oldPassword,
+        new_password: newPassword,
+        confirm_password: confirmPassword
+      })
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${response.status}`);
+    }
+
+    // The backend revokes all active sessions after the password is changed.
+    sessionStorage.removeItem('safeAiSession');
+    localStorage.removeItem('safeAiSession');
+    changePasswordForm.reset();
+    window.location.replace('login.html');
+  } catch (error) {
+    passwordError.textContent = error.message || 'Password change failed.';
+    passwordError.hidden = false;
+  } finally {
+    savePasswordButton.disabled = false;
+  }
+});
+

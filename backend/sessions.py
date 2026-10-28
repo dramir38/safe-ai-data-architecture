@@ -120,3 +120,16 @@ def cleanup_expired_sessions() -> None:
                 """,
                 (current_time,)
             )
+
+def revoke_all_user_sessions(user_id: int) -> None:
+    """Revoke every active session after an account password change."""
+    with closing(get_connection()) as conn:
+        with conn:
+            conn.execute(
+                """
+                UPDATE sessions
+                SET revoked_at = ?
+                WHERE user_id = ? AND revoked_at IS NULL
+                """,
+                (datetime.now(timezone.utc).isoformat(), user_id)
+            )

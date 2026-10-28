@@ -204,6 +204,131 @@
   $('refreshLogs').addEventListener('click', () => loadLogs(currentPage));
   $('prevPage').addEventListener('click', () => loadLogs(currentPage - 1));
   $('nextPage').addEventListener('click', () => loadLogs(currentPage + 1));
+
+  // Account controls: identity comes from /api/me, not display-only browser storage.
+  const accountButton = $('logsAccountButton');
+  const accountMenu = $('logsAccountMenu');
+  function hideAccountMenu() {
+    accountMenu.hidden = true;
+    accountButton.setAttribute('aria-expanded', 'false');
+  }
+  function showAccountIdentity(user) {
+    const name = String(user.username || 'Safe AI User');
+    const role = String(user.role || 'user');
+    const displayRole = role.charAt(0).toUpperCase() + role.slice(1);
+    const avatar = name.split(/\s+/).slice(0, 2)
+      .map(word => word[0]).join('').toUpperCase() || 'SA';
+    $('sidebarName').textContent = name;
+    $('sidebarRole').textContent = `${displayRole} · Sandbox`;
+    $('sidebarAvatar').textContent = avatar;
+    $('logsAccountName').textContent = name;
+    $('logsAccountRole').textContent = `${displayRole} · Sandbox`;
+    $('logsAccountAvatar').textContent = avatar;
+    $('logsMenuName').textContent = name;
+    $('logsMenuRole').textContent = `${displayRole} account`;
+  }
+  showAccountIdentity({ username: account, role: session?.role || 'user' });
+  fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' })
+    .then(response => {
+      if (response.status === 401) {
+        clearDisplaySession();
+        window.location.replace('login.html');
+        return null;
+      }
+      if (!response.ok) throw new Error(`Account status HTTP ${response.status}`);
+      return response.json();
+    })
+    .then(user => { if (user) showAccountIdentity(user); })
+    .catch(error => console.error('Unable to load account identity:', error));
+
+  accountButton.addEventListener('click', () => {
+    const isOpen = accountButton.getAttribute('aria-expanded') === 'true';
+    accountMenu.hidden = isOpen;
+    accountButton.setAttribute('aria-expanded', String(!isOpen));
+  });
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.logs-account-wrap')) hideAccountMenu();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') hideAccountMenu();
+  });
+
+  function clearDisplaySession() {
+    sessionStorage.removeItem('safeAiSession');
+    localStorage.removeItem('safeAiSession');
+  }
+  const signOutButton = $('logsSignOutButton');
+  signOutButton.addEventListener('click', async () => {
+    signOutButton.disabled = true;
+    try {
+      const response = await fetch('/api/logout', {
+        method: 'POST', credentials: 'same-origin'
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      clearDisplaySession();
+      window.location.replace('login.html');
+    } catch (error) {
+      console.error('Logs sign-out failed:', error);
+      window.alert('Could not sign out. Please try again.');
+      signOutButton.disabled = false;
+    }
+  });
+
+  const passwordDialog = $('logsPasswordDialog');
+  const passwordForm = $('logsPasswordForm');
+  const passwordError = $('logsPasswordError');
+  const savePasswordButton = $('logsSavePasswordButton');
+  $('logsChangePasswordButton').addEventListener('click', () => {
+    hideAccountMenu();
+    passwordDialog.showModal();
+    $('logsCurrentPassword').focus();
+  });
+  $('logsCancelPasswordButton').addEventListener('click', () => passwordDialog.close());
+  passwordDialog.addEventListener('close', () => {
+    passwordForm.reset();
+    passwordError.textContent = '';
+    passwordError.hidden = true;
+  });
+  passwordForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const oldPassword = $('logsCurrentPassword').value;
+    const newPassword = $('logsNewPassword').value;
+    const confirmPassword = $('logsConfirmPassword').value;
+    passwordError.hidden = true;
+
+    if (newPassword.length < 12 || newPassword !== confirmPassword) {
+      passwordError.textContent = newPassword.length < 12
+        ? 'Your new password must contain at least 12 characters.'
+        : 'The new passwords do not match.';
+      passwordError.hidden = false;
+      return;
+    }
+
+    savePasswordButton.disabled = true;
+    try {
+      const response = await fetch('/api/change_password', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          old_password: oldPassword, new_password: newPassword,
+          confirm_password: confirmPassword
+        })
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(typeof data.detail === 'string' ? data.detail : `HTTP ${response.status}`);
+      }
+      // The backend revokes the sessions after a successful password change.
+      passwordForm.reset();
+      clearDisplaySession();
+      window.location.replace('login.html');
+    } catch (error) {
+      passwordError.textContent = error.message || 'Password change failed.';
+      passwordError.hidden = false;
+    } finally {
+      savePasswordButton.disabled = false;
+    }
+  });
   loadLogs();
 })();
 

@@ -35,7 +35,7 @@ def explain_results(question: str, columns: list, rows: list) -> str:
     }
 
     try:
-        response = requests.post(url, json=payload, timeout=30)
+        response = requests.post(url, json=payload, timeout=120)
         response.raise_for_status()
         data = response.json()
         return data.get("explanation", "")

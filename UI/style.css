@@ -591,3 +591,50 @@ body:not(.dark-theme) .conversation::-webkit-scrollbar-thumb:hover {
     background: #263149;
     color: #ffffff;
 }
+
+/* Account action and change-password dialog */
+.account-action-button {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: left;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.account-action-button:hover { border-color: var(--accent); }
+.password-dialog {
+  width: min(420px, calc(100vw - 30px));
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 26px;
+  background: #fff;
+  color: #101a31;
+  box-shadow: 0 25px 80px rgba(0,0,0,.28);
+}
+.password-dialog::backdrop { background: rgba(8,12,26,.64); }
+.password-form { display: flex; flex-direction: column; gap: 9px; }
+.password-form h2 { font-size: 21px; margin: 0; }
+.password-form > p:not(.password-error) { color: #65728c; font-size: 13px; line-height: 1.5; margin: 3px 0 10px; }
+.password-form label { font-size: 12px; font-weight: 700; margin-top: 6px; }
+.password-form input {
+  width: 100%; padding: 12px;
+  border: 1px solid #c9d0df; border-radius: 9px;
+  font: inherit; background: #fff; color: #101a31;
+}
+.password-form input:focus-visible { outline: 2px solid #7657f6; outline-offset: 1px; }
+.password-error { color: #b74444; font-size: 12px; margin: 4px 0; }
+.password-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.password-form-actions button { border: 1px solid #c9d0df; border-radius: 9px; padding: 11px 12px; background: #fff; color: #17213a; }
+.password-form-actions button[type="submit"] { border-color: #6546f5; background: #6546f5; color: #fff; }
+.password-form-actions button:disabled { opacity: .55; cursor: not-allowed; }
+body.dark-theme .password-dialog { background: #182238; color: #edf1ff; border-color: #35415d; }
+body.dark-theme .password-form > p:not(.password-error) { color: #abb8d3; }
+body.dark-theme .password-form input { background: #101827; border-color: #35415d; color: #edf1ff; }
+body.dark-theme .password-form-actions button:not([type="submit"]) { background: #252f45; color: #edf1ff; border-color: #35415d; }
