@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from datetime import date
 
 from users import (generate_password, change_password, get_user_id,
-get_password_hash, delete_user, get_user_role, change_user_role, add_user, manager_get_users, admin_get_users)
+get_password_hash, delete_user, get_user_role, change_user_role, add_user, manager_get_users, admin_get_users, activate_user)
 from auth import password_match, hash_password, verify_password
 from ai import explain_results, process_question, resolve_question
 from security import validate_and_execute_sql
@@ -672,6 +672,12 @@ def admin_new_user(
             detail="Unable to create user. Username or account details may conflict."
         )
 
+    except ValueError as error:
+        message = str(error)
+        if message == "User already exists.":
+            raise HTTPException(status_code=409, detail=message)
+        raise HTTPException(status_code=400, detail=message)
+
     # Step 4: Record successful account creation
     log_event(
         event_type="user_creation",
@@ -739,6 +745,25 @@ def admin_delete_user(
         "status": "success",
         "response": f"User '{request.username}' deactivated successfully."
     }
+
+# Reactivates an old account
+@app.post("/api/activate_user")
+def admin_activate_user(
+    request: DeleteUserRequest,
+    admin: dict = Depends(require_admin)
+):
+    try:
+        activate_user(request.username)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="User not found or already active.")
+
+    log_event(
+        event_type="user_activation",
+        status="success",
+        user_id=admin["user_id"],
+        reason=f"Reactivated user '{request.username}'."
+    )
+    return {"status": "success", "response": "User reactivated successfully."}
 
 # ADMIN ONLY. Retrieve all current and deleted users
 @app.get("/api/get_users_for_admin")

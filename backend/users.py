@@ -181,6 +181,21 @@ def delete_user(username: str) -> None:
             if cursor.rowcount == 0:
                 raise ValueError("User not found or inactive.")
 
+# allows an ADMIN to reactivate a user
+def activate_user(username: str) -> None:
+    with closing(get_connection()) as conn:
+        with conn:
+            cursor = conn.execute(
+                """
+                UPDATE users
+                SET is_active = 1, updated_at = ?
+                WHERE username = ? AND is_active = 0
+                """,
+                (datetime.now(timezone.utc).isoformat(), username)
+            )
+            if cursor.rowcount == 0:
+                raise ValueError("User not found or already active.")
+
 # Allows an MANAGER to view all current users in the database
 def manager_get_users() -> list[dict]:
     with closing(get_connection()) as conn:

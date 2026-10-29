@@ -1,0 +1,239 @@
+/* User Management page-specific styles; shared shell is in admin.css. */
+.user-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:24px}
+.user-stat{display:flex;align-items:center;gap:15px;padding:21px;border:1px solid var(--line,#e5e7eb);border-radius:16px;background:var(--panel,#fff)}
+.user-stat-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;font-size:22px;background:rgba(139,92,246,.12);color:#a78bfa;flex-shrink:0}
+.user-stat-icon.green{background:rgba(34,197,94,.12);color:#22c55e}.user-stat-icon.blue{background:rgba(59,130,246,.12);color:#60a5fa}
+.user-stat div{display:grid;gap:4px}.user-stat small{color:var(--muted,#777);font-size:12px}.user-stat strong{font-size:27px;line-height:1.1}.user-stat div span{font-size:11px;color:var(--muted,#777)}
+.users-panel{padding:24px;border:1px solid var(--line,#e5e7eb);border-radius:16px;background:var(--panel,#fff);min-width:0}
+.users-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}.users-heading h2{font-size:19px;margin:0 0 7px}.users-heading p{font-size:13px;color:var(--muted,#777);margin:0}
+.primary-action,.secondary-action{border:0;border-radius:9px;padding:11px 15px;font:inherit;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap}.primary-action{background:#7655d9;color:#fff}.primary-action:hover{background:#6745ca}.primary-action span{font-size:17px;margin-right:4px}.secondary-action{background:var(--surface,#f3f4f6);color:var(--text,#222);border:1px solid var(--line,#ddd)}
+.users-toolbar{display:flex;align-items:center;gap:12px;margin:22px 0 16px}.search-box{display:flex;align-items:center;gap:9px;min-width:180px;flex:1;border:1px solid var(--line,#ddd);border-radius:9px;padding:0 12px;background:var(--surface,#fff);color:var(--muted,#777)}.search-box span{font-size:21px}.search-box input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text,#222);padding:11px 0;font:inherit;font-size:13px}.filter-label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted,#777);white-space:nowrap}.filter-label select,.user-dialog select,.user-dialog input{border:1px solid var(--line,#ddd);border-radius:8px;background:var(--surface,#fff);color:var(--text,#222);padding:10px;font:inherit;font-size:13px;max-width:100%}
+.users-table{width:100%;border-collapse:collapse;text-align:left}.users-table th{padding:12px 14px;color:var(--muted,#777);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--line,#ddd)}.users-table td{padding:14px;border-bottom:1px solid var(--line,#eee);font-size:13px;vertical-align:middle}.users-table tbody tr:last-child td{border-bottom:0}.user-identity{display:flex;align-items:center;gap:11px;min-width:170px}.user-avatar{display:grid;place-items:center;width:37px;height:37px;flex-shrink:0;border-radius:50%;background:rgba(139,92,246,.15);color:#a78bfa;font-size:12px;font-weight:750}.user-identity strong{display:block;font-size:13px;font-weight:650;color:var(--text,#222)}.user-identity small{display:block;color:var(--muted,#777);font-size:11px;margin-top:4px}.role-select{border:1px solid var(--line,#ddd);border-radius:8px;padding:7px 8px;background:var(--surface,#fff);color:var(--text,#222);font:inherit;font-size:12px}.status-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:650}.status-pill:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.status-pill.active{color:#16a34a;background:rgba(34,197,94,.12)}.status-pill.inactive{color:#9ca3af;background:rgba(156,163,175,.15)}.row-actions{display:flex;justify-content:flex-end;gap:7px}.row-action{border:1px solid var(--line,#ddd);border-radius:7px;padding:7px 9px;background:transparent;color:var(--text,#222);font:inherit;font-size:11px;cursor:pointer}.row-action:hover{background:var(--surface,#f5f5f5)}.row-action.danger{color:#ef4444}.users-foot{display:flex;justify-content:space-between;gap:12px;padding-top:15px;border-top:1px solid var(--line,#eee);color:var(--muted,#777);font-size:11px}.empty-users{text-align:center;padding:35px 12px;color:var(--muted,#777);font-size:13px}.user-notice{display:flex;gap:9px;align-items:flex-start;color:var(--muted,#777);font-size:12px;line-height:1.6;margin:16px 2px}.user-notice span{color:#a78bfa}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.user-dialog{width:min(460px,calc(100% - 32px));border:1px solid var(--line,#ddd);border-radius:18px;padding:0;background:var(--panel,#fff);color:var(--text,#222);box-shadow:0 25px 80px rgba(0,0,0,.3)}.user-dialog::backdrop{background:rgba(5,8,20,.62);backdrop-filter:blur(3px)}.user-dialog form{padding:24px;display:grid;gap:15px}.dialog-heading{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.dialog-heading h2{margin:6px 0;font-size:22px}.dialog-heading p{margin:0;color:var(--muted,#777);font-size:12px}.dialog-close{border:0;background:transparent;color:var(--muted,#777);font-size:26px;cursor:pointer}.user-dialog form>label{display:grid;gap:7px;font-size:12px;font-weight:650}.user-dialog input,.user-dialog select{width:100%;box-sizing:border-box}.dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:4px}.toast{position:fixed;right:24px;bottom:24px;z-index:20;padding:12px 16px;border-radius:10px;background:#202033;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px}.toast[hidden]{display:none}
+@media(max-width:900px){.user-summary{gap:10px}.user-stat{padding:15px}.users-toolbar{flex-wrap:wrap}.search-box{flex-basis:100%}.filter-label{flex:1}.filter-label select{flex:1}}
+@media(max-width:640px){.user-summary{grid-template-columns:1fr}.users-panel{padding:16px}.users-heading{align-items:flex-start}.users-heading p{max-width:220px}.users-table-wrap{overflow-x:auto}.users-table{min-width:700px}.users-foot{flex-direction:column}.filter-label{min-width:calc(50% - 8px)}.filter-label select{min-width:0;width:100%}}
+
+/* Integration: real API state, actions and one-time password display. */
+.users-heading-actions{display:flex;align-items:center;gap:9px}
+.users-feedback{margin:16px 0 0;border:1px solid var(--line,#ddd);border-radius:9px;padding:12px 14px;background:var(--surface,#f8f8f8);font-size:13px;color:var(--text,#222)}
+.users-feedback.error{border-color:rgba(239,68,68,.45);color:#ef4444;background:rgba(239,68,68,.08)}
+.self-label{font-size:11px;font-weight:400;color:var(--muted,#777)}
+.role-select:disabled,.row-action:disabled,.primary-action:disabled,.secondary-action:disabled{opacity:.5;cursor:not-allowed}
+.toast.error{background:#61282e;color:#fff}
+.password-dialog .password-content{padding:26px;display:grid;gap:12px}
+.password-dialog h2{margin:0;font-size:21px}
+.password-dialog p{margin:0;line-height:1.55;color:var(--muted,#777);font-size:13px}
+.password-dialog label{font-weight:650;font-size:12px;margin-top:8px}
+.password-row{display:flex;gap:8px}
+.password-row input{flex:1;min-width:0;border:1px solid var(--line,#ddd);border-radius:8px;padding:10px;background:var(--surface,#fff);color:var(--text,#222);font:inherit;font-size:13px}
+@media(max-width:640px){.users-heading-actions{flex-wrap:wrap;justify-content:flex-end}.password-row{flex-direction:column}}
+
+
+/* User Management shares the Logs dashboard shell and theme. */
+html, body { margin: 0; }
+.dashboard-shell { background: var(--bg); color: var(--text); }
+.dashboard-shell .sidebar { display: flex; flex-direction: column; }
+.dashboard-shell .sidebar-spacer { flex: 1 1 auto; min-height: 20px; }
+.dashboard-shell .sidebar-bottom { margin-top: 16px; }
+.dashboard-shell .topbar { position: relative; z-index: 10; }
+.dashboard-shell .top-actions { flex-wrap: wrap; }
+.dashboard-shell .users-panel { box-shadow: var(--shadow, 0 6px 22px rgba(26,38,68,.04)); }
+.dashboard-shell.dark .user-stat,
+.dashboard-shell.dark .users-panel,
+.dashboard-shell.dark .user-dialog { color: var(--text); }
+.dashboard-shell.dark .users-table td,
+.dashboard-shell.dark .users-table th { color: var(--text); }
+.dashboard-shell.dark .users-table th { color: var(--muted); }
+.dashboard-shell.dark .user-stat strong,
+.dashboard-shell.dark .user-identity strong { color: var(--text); }
+.dashboard-shell.dark .user-stat .user-stat-icon.purple { background: #302764; color: #c0b6ff; }
+.dashboard-shell.dark .user-stat .user-stat-icon.green { background: #163e2d; color: #a5e5bf; }
+.dashboard-shell.dark .user-stat .user-stat-icon.blue { background: #202e55; color: #aabaff; }
+.dashboard-shell.dark .status-pill.active { background: #163e2d; color: #a5e5bf; }
+.dashboard-shell.dark .status-pill.inactive { background: #30384a; color: #b7bfd1; }
+.dashboard-shell.dark .user-avatar { background: #302764; color: #c0b6ff; }
+.dashboard-shell.dark .row-action.danger { color: #ff999a; }
+.dashboard-shell.dark .search-box input::placeholder { color: var(--muted); opacity: .85; }
+.dashboard-shell.dark .role-select:disabled { color: var(--muted); opacity: .7; }
+
+/* Top-right account dropdown, matching the Logs account control. */
+.users-account-wrap { position: relative; flex: 0 0 auto; }
+.users-account-button {
+  display: flex; align-items: center; gap: 9px; min-width: 160px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); color: var(--text);
+  padding: 6px 9px; text-align: left; font-size: 12px; cursor: pointer;
+}
+.users-account-button:hover,
+.users-account-button[aria-expanded="true"] { border-color: var(--purple); }
+.users-account-avatar {
+  width: 31px; height: 31px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 8px; background: #4934a9; color: #fff;
+  font-size: 11px; font-weight: 800;
+}
+.users-account-summary { min-width: 0; flex: 1; }
+.users-account-summary strong, .users-account-summary small {
+  display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.users-account-summary small { color: var(--muted); font-size: 10px; margin-top: 2px; }
+.users-account-menu {
+  position: absolute; top: calc(100% + 7px); right: 0; z-index: 60;
+  width: 220px; border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px;
+  background: var(--panel); color: var(--text);
+  box-shadow: 0 16px 38px rgba(0,0,0,.22);
+}
+.users-account-menu[hidden] { display: none !important; }
+.users-account-heading { font-size: 10px; font-weight: 750; color: var(--muted); letter-spacing: 1px; }
+.users-account-menu > strong, .users-account-menu > span { display: block; margin-top: 5px; }
+.users-account-menu > span { font-size: 11px; color: var(--muted); }
+.users-account-divider { height: 1px; background: var(--line); margin: 12px 0; }
+.users-account-action {
+  width: 100%; display: block; text-align: left; cursor: pointer;
+  margin-top: 8px; padding: 10px; font: inherit; font-size: 12px;
+  background: transparent; color: var(--text);
+  border: 1px solid var(--line); border-radius: 8px;
+}
+.users-account-action:hover { border-color: var(--purple); }
+.users-signout-action { color: #e77b80; }
+.users-account-action:disabled { opacity: .55; cursor: wait; }
+
+/* Keep the users list inside its card; sticky column headers when scrolling. */
+.users-panel { display: flex; flex-direction: column; gap: 0; min-height: 0; }
+.users-panel > .users-heading,
+.users-panel > .users-toolbar,
+.users-panel > .users-foot { flex: 0 0 auto; }
+.users-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.users-panel .users-table-wrap {
+  flex: 1 1 auto; min-height: 0;
+  max-height: min(50vh, 560px);
+  overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-radius: 10px;
+}
+.users-panel .users-table { min-width: 680px; width: 100%; table-layout: auto; }
+.users-panel .users-table th { position: sticky; top: 0; z-index: 2; background: var(--bg); box-shadow: 0 1px 0 var(--line); }
+.users-panel .users-table td { overflow-wrap: anywhere; }
+.users-panel .users-table .row-actions { white-space: nowrap; }
+.users-panel .users-table .row-action:disabled { opacity: .5; cursor: not-allowed; }
+.users-panel .users-foot { margin-top: 14px; }
+.users-feedback { padding: 10px 12px; margin: 12px 0 0; border-radius: 8px; background: rgba(139,92,246,.12); color: var(--text); font-size: 12px; }
+.users-feedback.error { background: rgba(239,68,68,.11); color: #e77b80; }
+.users-feedback[hidden], .empty-users[hidden] { display: none !important; }
+.toast.error { background: #43252b; border: 1px solid #87464e; }
+.user-dialog input { color: var(--text); }
+.user-dialog .password-content { padding: 24px; }
+.user-dialog .password-content h2 { margin: 6px 0 8px; }
+.user-dialog .password-content p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.password-content > label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+.password-row { display: flex; gap: 8px; }
+.password-row input { flex: 1; min-width: 0; }
+.user-dialog .password-content .dialog-actions { margin-top: 17px; }
+.password-dialog .password-content { padding: 24px; }
+.user-dialog .change-password-form { display: flex; flex-direction: column; gap: 9px; }
+.change-password-form > label { font-size: 12px; font-weight: 700; margin-top: 7px; }
+.change-password-form > input { width: 100%; }
+.password-error { font-size: 12px; color: #e77b80; margin: 3px 0; }
+.password-error[hidden] { display: none !important; }
+.user-dialog[open] { max-height: calc(100dvh - 32px); overflow: auto; }
+
+/* Logs layout on desktop: fixed app frame with independently scrollable table. */
+@media (min-width: 791px) and (min-height: 640px) {
+  html, body { height: 100%; overflow: hidden; }
+  .dashboard-shell { height: 100vh; height: 100dvh; min-height: 0; grid-template-rows: minmax(0,1fr); overflow: hidden; }
+  .dashboard-shell > .sidebar { height: 100%; min-height: 0; overflow: hidden; }
+  .dashboard-shell > .main-content { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; overflow: hidden; padding-top: 16px; padding-bottom: 8px; }
+  .main-content > .topbar,
+  .main-content > .user-summary,
+  .main-content > .user-notice,
+  .main-content > .page-footer { flex: 0 0 auto; }
+  .main-content > .topbar { margin-bottom: 16px; }
+  .main-content > .user-summary { margin-bottom: 16px; }
+  .main-content > .users-panel { flex: 1 1 0; min-height: 0; overflow: hidden; }
+  .users-panel > .users-table-wrap { min-height: 0; height: 100%; max-height: none; }
+  .main-content > .user-notice { margin: 11px 2px 0; }
+  .main-content > .page-footer { padding: 10px 0 4px; }
+}
+@media (max-width: 790px) {
+  .dashboard-shell > .main-content { min-height: 0; }
+  .users-panel .users-table-wrap { max-height: 55vh; }
+}
+@media (max-width: 540px) {
+  .users-account-button { min-width: 0; }
+  .users-account-summary { display: none; }
+  .users-heading { flex-wrap: wrap; }
+  .users-heading-actions { width: 100%; }
+  .users-heading-actions button { flex: 1; }
+  .user-summary { grid-template-columns: 1fr; }
+  .users-panel .users-table-wrap { max-height: 50vh; }
+}
+
+/* Ensure form controls are legible in both dashboard themes. */
+.dashboard-shell .search-box,
+.dashboard-shell .filter-label select,
+.dashboard-shell .role-select,
+.dashboard-shell .user-dialog input,
+.dashboard-shell .user-dialog select,
+.dashboard-shell .secondary-action {
+  background: var(--panel);
+  color: var(--text);
+  border-color: var(--line);
+}
+.dashboard-shell .user-dialog input::placeholder { color: var(--muted); opacity: .8; }
+.dashboard-shell.dark select { color-scheme: dark; }
+.dashboard-shell.dark input { color-scheme: dark; }
+.dashboard-shell .row-action { background: var(--panel); }
+.dashboard-shell .row-action:hover { border-color: var(--purple); }
+
+/* 2026-10-29: Dark-theme control contrast fix.
+   Explicitly override native light form controls and stale shared styles. */
+.dashboard-shell.dark #refreshUsersBtn,
+.dashboard-shell.dark .secondary-action,
+.dashboard-shell.dark .users-toolbar .search-box,
+.dashboard-shell.dark .users-toolbar #roleFilter,
+.dashboard-shell.dark .users-toolbar #statusFilter,
+.dashboard-shell.dark .users-table .role-select,
+.dashboard-shell.dark .user-dialog input,
+.dashboard-shell.dark .user-dialog select,
+.dashboard-shell.dark .password-row input {
+  background-color: #152138 !important;
+  color: #f3f6ff !important;
+  border-color: #30405b !important;
+  color-scheme: dark;
+}
+
+.dashboard-shell.dark .users-toolbar #userSearch {
+  background: transparent !important;
+  color: #f3f6ff !important;
+  -webkit-text-fill-color: #f3f6ff;
+  color-scheme: dark;
+}
+
+.dashboard-shell.dark #userSearch::placeholder,
+.dashboard-shell.dark .user-dialog input::placeholder {
+  color: #a9b7cf !important;
+  opacity: 1;
+}
+
+.dashboard-shell.dark .users-toolbar .filter-label,
+.dashboard-shell.dark .users-toolbar .search-box > span {
+  color: #a9b7cf;
+}
+
+.dashboard-shell.dark select option {
+  background: #152138;
+  color: #f3f6ff;
+}
+
+.dashboard-shell.dark .secondary-action:disabled,
+.dashboard-shell.dark .role-select:disabled {
+  opacity: .7;
+}
+
+.dashboard-shell.dark .users-toolbar select:focus-visible,
+.dashboard-shell.dark .users-toolbar input:focus-visible,
+.dashboard-shell.dark .role-select:focus-visible,
+.dashboard-shell.dark .secondary-action:focus-visible {
+  outline: 2px solid #9984ff;
+  outline-offset: 2px;
+}
