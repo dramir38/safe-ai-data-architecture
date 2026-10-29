@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Management | Safe AI</title>
+  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="user-management.css" />
+</head>
+<body>
+  <div class="dashboard-shell" id="dashboardShell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html" aria-label="Safe AI chat home"><span class="brand-mark">SA</span><span><strong>Safe AI</strong><small>Data Architecture</small></span></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="index.html"><span>⌂</span> Home / AI Chat</a>
+        <a href="index.html#conversation"><span>▤</span> Chats</a>
+        <a href="admin.html"><span>▦</span> Dashboard</a>
+        <a href="logs.html"><span>≡</span> Logs</a>
+        <a class="active" href="user-management.html" aria-current="page"><span>♙</span> Users</a>
+        <a href="admin.html#settings"><span>⚙</span> Settings</a>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="protected-card"><span class="live-dot"></span><strong>System protected</strong><p>Manage accounts and access levels for the Safe AI application.</p></div>
+      <div class="sidebar-bottom"><span class="avatar">OE</span><span class="user-label"><strong id="sidebarName">Omari Edwards</strong><small>Admin · Sandbox (demo)</small></span><button id="signOutBtn" title="Sign out" aria-label="Sign out">↗</button></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div><span class="eyebrow">ACCESS CONTROL</span><h1>User Management</h1><p>Review user accounts, roles, and account status.</p></div>
+        <div class="top-actions"><span class="environment"><span class="live-dot"></span> Sandbox environment</span><button class="theme-toggle" id="themeToggle" type="button">☾ <span>Dark mode</span></button><button class="account-chip" id="accountChip"><span class="avatar">OE</span><span><strong id="topName">Omari Edwards</strong><small>Admin · Sandbox</small></span><span>⌄</span></button></div>
+      </header>
+
+      <section class="user-summary" aria-label="User account summary">
+        <article class="user-stat"><span class="user-stat-icon purple">♙</span><div><small>Total users</small><strong id="totalUsers">8</strong><span>Accounts in this demo</span></div></article>
+        <article class="user-stat"><span class="user-stat-icon green">✓</span><div><small>Active accounts</small><strong id="activeUsers">7</strong><span>Enabled in this demo</span></div></article>
+        <article class="user-stat"><span class="user-stat-icon blue">▦</span><div><small>Administrators</small><strong id="adminUsers">5</strong><span>Project admin team</span></div></article>
+      </section>
+
+      <section class="panel users-panel">
+        <div class="users-heading"><div><h2>All users</h2><p>Search accounts and manage their demo role or status.</p></div><button class="primary-action" id="addUserBtn" type="button"><span>＋</span> Add user</button></div>
+        <div class="users-toolbar"><label class="search-box"><span>⌕</span><input id="userSearch" type="search" placeholder="Search name or email…" aria-label="Search users" /></label><label class="filter-label">Role <select id="roleFilter"><option value="all">All roles</option><option value="Administrator">Administrator</option><option value="Analyst">Analyst</option><option value="Viewer">Viewer</option></select></label><label class="filter-label">Status <select id="statusFilter"><option value="all">All statuses</option><option value="Active">Active</option><option value="Inactive">Inactive</option></select></label></div>
+        <div class="table-wrap users-table-wrap"><table class="users-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>Last active</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="usersTableBody"></tbody></table><div id="emptyUsers" class="empty-users" hidden>No users match these filters.</div></div>
+        <div class="users-foot"><span id="resultsCount">Showing 8 users</span><span>Demo interface · changes are local to this page</span></div>
+      </section>
+      <p class="user-notice"><span>ⓘ</span> This page currently uses sample data in your browser. Adding users or changing roles here does not create accounts or update backend permissions until connected to the backend user-management API.</p>
+      <footer class="page-footer">Safe AI Data Architecture <span>•</span> User management prototype</footer>
+    </main>
+  </div>
+
+  <dialog class="user-dialog" id="userDialog" aria-labelledby="dialogTitle">
+    <form id="addUserForm" method="dialog">
+      <div class="dialog-heading"><div><span class="eyebrow">NEW ACCOUNT</span><h2 id="dialogTitle">Add user</h2><p>Add a sample account to this page.</p></div><button class="dialog-close" id="closeDialogBtn" type="button" aria-label="Close">×</button></div>
+      <label>Full name<input id="newUserName" name="name" required maxlength="80" placeholder="e.g. Taylor Morgan" /></label>
+      <label>Email address<input id="newUserEmail" name="email" type="email" required maxlength="120" placeholder="name@example.com" /></label>
+      <label>Role<select id="newUserRole" name="role"><option>Viewer</option><option>Analyst</option><option>Administrator</option></select></label>
+      <div class="dialog-actions"><button class="secondary-action" id="cancelAddBtn" type="button">Cancel</button><button class="primary-action" type="submit">Add user</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="user-management.js"></script>
+</body>
+</html>
