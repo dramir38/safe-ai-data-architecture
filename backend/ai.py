@@ -22,7 +22,7 @@ def generate_sql(question: str) -> str:
         raise RuntimeError(f"Failed to communicate with AI Agent for SQL generation: {e}")
 
 
-def explain_results(question: str, columns: list, rows: list) -> str:
+def explain_results(question: str,columns: list,rows: list,sql: str | None = None) -> str:
     """
     Sends the original question along with approved database columns and rows 
     to the AI Agent service to generate a natural-language explanation.
@@ -31,7 +31,8 @@ def explain_results(question: str, columns: list, rows: list) -> str:
     payload = {
         "question": question,
         "columns": columns,
-        "rows": rows
+        "rows": rows,
+        "sql": sql,
     }
 
     try:
@@ -43,7 +44,7 @@ def explain_results(question: str, columns: list, rows: list) -> str:
         raise RuntimeError(f"Failed to communicate with AI Agent for result explanation: {e}")
 
 
-def process_question(question: str, conversation_id: str | None = None) -> dict:
+def process_question(question: str, history: list[dict] | None = None) -> dict:
     """
     Sends the user's question and optional conversation ID to the AI agent.
 
@@ -53,10 +54,9 @@ def process_question(question: str, conversation_id: str | None = None) -> dict:
 
     url = f"{AI_AGENT_URL}/process-question"
     payload = {
-        "question": question
+        "question": question,
+        "history": history or [],
     }
-    if conversation_id:
-        payload["conversation_id"] = conversation_id
 
     try:
         response = requests.post(

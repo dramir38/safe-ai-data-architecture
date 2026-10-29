@@ -29,16 +29,11 @@ fetch('/api/me', {
 
 .then(user => {
     if (user) {
-        // Generate avatar initials from authenticated username
+
+        // Generate avatar initials from authenticated username.
         const username = user.username || 'Safe AI User';
-
-        const initials = username
-            .trim()
-            .split(/\s+/)
-            .slice(0, 2)
-            .map(part => part.charAt(0).toUpperCase())
-            .join('');
-
+        const initials = username.trim().split(/\s+/).slice(0, 2)
+          .map(part => part.charAt(0).toUpperCase()).join('');
         document.getElementById('accountAvatar').textContent = initials;
 
         // Display admin navigation only for administrators
@@ -86,6 +81,12 @@ const sendButton = document.getElementById('sendButton');
 const newChatBtn = document.getElementById('newChatBtn');
 const accountButton = document.getElementById('accountButton');
 const accountMenu = document.getElementById('accountMenu');
+const chatHistoryList = document.getElementById('chatHistoryList');
+const historyError = document.getElementById('historyError');
+const welcomeMarkup = conversation.innerHTML;
+let activeConversationId = null;
+let requestInProgress = false;
+
 
 // Keep this empty for the UI-only prototype. Once the backend has a route,
 // set this to that endpoint and the same payload below can be POSTed to it.
@@ -107,6 +108,183 @@ document.querySelectorAll('.account-summary strong').forEach(node => node.textCo
 document.querySelectorAll('.account-summary small').forEach(node => node.textContent = `${sessionContext.role} · ${sessionContext.environment}`);
 document.querySelectorAll('#accountMenu > strong').forEach(node => node.textContent = sessionContext.account);
 document.querySelectorAll('#accountMenu > span:not(.access-badge)').forEach(node => node.textContent = `${sessionContext.role} account`);
+
+// Persist conversations in the authenticated user's SQLite records.
+// These saved messages are display history; they are NOT yet sent to the AI
+// as conversational context (Patrick's follow-up handling is separate).
+function showHistoryError(message = '') {
+  if (!historyError) {
+    if (message) console.warn('[Safe AI UI]', message);
+    return;
+  }
+
+  historyError.textContent = message;
+  historyError.hidden = !message;
+}
+
+async function historyAPI(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: 'same-origin',
+    ...options,
+    headers: {'Content-Type': 'application/json', ...(options.headers || {})}
+  });
+  if (response.status === 401) {
+    sessionStorage.removeItem('safeAiSession');
+    localStorage.removeItem('safeAiSession');
+    window.location.replace('login.html');
+    throw new Error('Session expired.');
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.detail || `History request failed (${response.status})`);
+  return result;
+}
+
+function setHistoryBusy(busy) {
+  requestInProgress = busy;
+  newChatBtn.disabled = busy;
+
+  chatHistoryList?.querySelectorAll('button').forEach(button => {
+    button.disabled = busy;
+  });
+}
+
+function renderChatHistory(chats) {
+  if (!chatHistoryList) return;
+  chatHistoryList.replaceChildren();
+  if (!chats.length) {
+    const empty = document.createElement('p');
+    empty.className = 'history-empty';
+    empty.textContent = 'No saved chats yet.';
+    chatHistoryList.appendChild(empty);
+    return;
+  }
+  for (const chat of chats) {
+    const entry = document.createElement('div');
+    entry.className = 'history-entry';
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'chat-item' + (chat.conversation_id === activeConversationId ? ' active' : '');
+    open.textContent = chat.title;
+    open.title = chat.title;
+    open.disabled = requestInProgress;
+    open.addEventListener('click', () => loadConversation(chat.conversation_id));
+
+    const rename = document.createElement('button');
+    rename.type = 'button';
+    rename.className = 'history-action';
+    rename.title = 'Rename conversation';
+    rename.setAttribute('aria-label', `Rename ${chat.title}`);
+    rename.textContent = '✎';
+    rename.disabled = requestInProgress;
+    rename.addEventListener('click', async () => {
+      if (requestInProgress) return;
+      const title = window.prompt('Rename conversation:', chat.title);
+      if (title === null || !title.trim() || title.trim() === chat.title) return;
+      try {
+        await historyAPI(`/api/conversations/${chat.conversation_id}`, {
+          method: 'PATCH', body: JSON.stringify({title: title.trim().slice(0, 100)})
+        });
+        await refreshChatHistory();
+      } catch (error) { showHistoryError(error.message); }
+    });
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'history-action';
+    remove.title = 'Delete conversation';
+    remove.setAttribute('aria-label', `Delete ${chat.title}`);
+    remove.textContent = '×';
+    remove.disabled = requestInProgress;
+    remove.addEventListener('click', async () => {
+      if (requestInProgress || !window.confirm(`Delete "${chat.title}"? This cannot be undone.`)) return;
+      try {
+        await historyAPI(`/api/conversations/${chat.conversation_id}`, {method: 'DELETE'});
+        if (activeConversationId === chat.conversation_id) startNewChat();
+        await refreshChatHistory();
+      } catch (error) { showHistoryError(error.message); }
+    });
+
+    entry.append(open, rename, remove);
+    chatHistoryList.appendChild(entry);
+  }
+}
+
+async function refreshChatHistory() {
+  try {
+    const data = await historyAPI('/api/conversations?limit=50');
+    renderChatHistory(data.conversations);
+    showHistoryError();
+  } catch (error) {
+    console.error('[Safe AI UI] Could not load conversations:', error);
+    showHistoryError('Recent chats could not be loaded.');
+  }
+}
+
+function startNewChat() {
+  if (requestInProgress) return;
+  activeConversationId = null;
+  pendingClarification = null;
+  conversation.innerHTML = welcomeMarkup;
+  bindSuggestionButtons();
+  chatHistoryList?.querySelectorAll('.chat-item.active')
+    .forEach(button => button.classList.remove('active'));
+  input.focus();
+}
+
+async function loadConversation(conversationId) {
+  if (requestInProgress) return;
+  setHistoryBusy(true);
+  try {
+    const data = await historyAPI(`/api/conversations/${conversationId}`);
+    activeConversationId = conversationId;
+    pendingClarification = null;
+    conversation.replaceChildren();
+    for (const message of data.messages) addMessage(message.role, message.content);
+    if (!data.messages.length) {
+      conversation.innerHTML = welcomeMarkup;
+      bindSuggestionButtons();
+    }
+    // Reconstruct an unanswered clarification from the last AI message.
+    const lastAssistant = [...data.messages].reverse().find(m => m.role === 'assistant');
+    if (lastAssistant?.ai_status === 'clarification_needed' &&
+        lastAssistant.original_question && lastAssistant.clarification_question) {
+      pendingClarification = {
+        original_question: lastAssistant.original_question,
+        clarification_question: lastAssistant.clarification_question
+      };
+    }
+    showHistoryError();
+  } catch (error) {
+    console.error('[Safe AI UI] Could not reopen conversation:', error);
+    showHistoryError('Could not reopen that chat.');
+  } finally {
+    setHistoryBusy(false);
+    await refreshChatHistory();
+  }
+}
+
+async function ensureConversation() {
+  if (activeConversationId !== null) return activeConversationId;
+  const chat = await historyAPI('/api/conversations', {method: 'POST'});
+  activeConversationId = chat.conversation_id;
+  return activeConversationId;
+}
+
+async function saveMessage(role, content, extra = {}) {
+  if (activeConversationId === null) return;
+  try {
+    await historyAPI(`/api/conversations/${activeConversationId}/messages`, {
+      method: 'POST', body: JSON.stringify({role, content, ...extra})
+    });
+    await refreshChatHistory();
+  } catch (error) {
+    console.error('[Safe AI UI] Message was not saved:', error);
+    showHistoryError('History save failed. Your message may not appear after refreshing.');
+  }
+}
+
+// Load only conversations owned by the authenticated user.
+refreshChatHistory();
 
 function addMessage(role, text) {
   let list = document.querySelector('.message-list');
@@ -150,6 +328,7 @@ function setLoading(loading) {
   sendButton.disabled = loading;
   input.disabled = loading;
   sendButton.textContent = loading ? '…' : '↑';
+  setHistoryBusy(loading);
 }
 
 async function sendMessage(text) {
@@ -167,11 +346,21 @@ async function sendMessage(text) {
   setLoading(true);
 
   try {
+    try {
+      await ensureConversation();
+      await saveMessage('user', text);
+    } catch (error) {
+      // Do not prevent normal AI queries if the optional history service fails.
+      console.error('[Safe AI UI] Chat history initialization failed:', error);
+      showHistoryError('Chat history unavailable. This conversation may not be saved.');
+    }
     if (!AGENT_API_URL) {
       // UI-only draft: prove that the message reaches the UI logic while the
       // real agent API is still being wired up.
       await new Promise(resolve => setTimeout(resolve, 650));
-      addMessage('assistant', 'I received your request. The security layer will validate the generated data request before approved results are returned.');
+      const preview = 'I received your request. The security layer will validate the generated data request before approved results are returned.';
+      addMessage('assistant', preview);
+      await saveMessage('assistant', preview);
       return;
     }
 
@@ -214,14 +403,21 @@ async function sendMessage(text) {
       pendingClarification = null;
     }
 
-    // Display the AI response
-    addMessage(
-      'assistant',
-      data.response ?? data.message ?? 'The agent returned no response.'
-    );
+    // Display and persist the exact response the user sees.
+    const assistantText = data.response ?? data.message ?? 'The agent returned no response.';
+    addMessage('assistant', assistantText);
+    await saveMessage('assistant', assistantText, {
+      ai_status: ['success', 'clarification_needed', 'blocked', 'generation_failed'].includes(data.status)
+        ? data.status : null,
+      original_question: data.status === 'clarification_needed' ? data.original_question : null,
+      clarification_question: data.status === 'clarification_needed' ? data.clarification_question : null
+    });
 
   } catch (error) {
-    addMessage('assistant', 'Your request could not be completed due to a backend processing error. Please try again later.');
+    const errorText = 'Your request could not be completed due to a backend processing error. Please try again later.';
+    addMessage('assistant', errorText);
+    // Record errors too, so reopened chats reflect what really happened.
+    await saveMessage('assistant', errorText, {ai_status: 'error'});
     console.error('[Safe AI UI] Backend request failed:', error);
   } finally {
     setLoading(false);
@@ -263,22 +459,7 @@ function bindSuggestionButtons() {
 
 bindSuggestionButtons();
 
-newChatBtn.addEventListener('click', () => {
-  pendingClarification = null;
-  conversation.innerHTML = `
-    <div class="welcome" id="welcomeState">
-      <div class="welcome-icon">✦</div>
-      <h2>How can I help with your data?</h2>
-      <p>Ask a question in plain language. The agent will generate a request, validate it through the security layer, and return only approved data.</p>
-      <div class="suggestions">
-        <button class="suggestion" data-prompt="Show me the top 5 customers by total payment amount."><span>↗</span><div><strong>Top customers</strong><small>Find the highest-value customers</small></div></button>
-        <button class="suggestion" data-prompt="How many rentals were made in each month?"><span>▥</span><div><strong>Rental activity</strong><small>Summarize rentals by month</small></div></button>
-        <button class="suggestion" data-prompt="Show me the number of films in each category."><span>◫</span><div><strong>Category breakdown</strong><small>Explore available categories</small></div></button>
-      </div>
-    </div>`;
-  bindSuggestionButtons();
-  input.focus();
-});
+newChatBtn.addEventListener('click', startNewChat);
 
 accountButton.addEventListener('click', () => {
   const isOpen = accountButton.getAttribute('aria-expanded') === 'true';
@@ -386,4 +567,3 @@ changePasswordForm?.addEventListener('submit', async event => {
     savePasswordButton.disabled = false;
   }
 });
-

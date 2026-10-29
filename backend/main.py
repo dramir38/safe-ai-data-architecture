@@ -3,7 +3,8 @@ import uvicorn
 import sqlite3
 from fastapi import FastAPI, HTTPException, Response, Cookie, Depends, Query
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from typing import Literal
 from contextlib import asynccontextmanager
 from datetime import date
 
@@ -15,6 +16,10 @@ from security import validate_and_execute_sql
 from sessions import create_session, get_session, revoke_session, revoke_all_user_sessions, cleanup_expired_sessions
 from audit import log_event, get_audit_logs, count_audit_logs, get_audit_log_filter_options
 from sqlite_db import DB_PATH, initialize_database
+from conversations import (
+    create_conversation, list_conversations, get_conversation,
+    rename_conversation, delete_conversation, add_message
+)
 
 
 @asynccontextmanager
@@ -37,11 +42,21 @@ app = FastAPI(lifespan=lifespan)
 class TokenRequest(BaseModel):
     access_token: str
 
+class ConversationTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=6000)
+    status: str | None = None
+    approved_sql: str | None = Field(default=None, max_length=10000)
+
 # Define the information we expect from the frontend
 class QueryRequest(BaseModel):
     question: str
     original_question: str | None = None
     clarification_question: str | None = None
+    history: list[ConversationTurn] = Field(
+        default_factory=list,
+        max_length=200
+    )
 
 # Expected login information from the frontend
 class LoginRequest(BaseModel):
@@ -53,6 +68,19 @@ class ChangePasswordRequest(BaseModel):
     old_password: str
     new_password: str
     confirm_password: str
+
+# Chat history requests are user-scoped and never expose another user's chats.
+class RenameConversationRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=100)
+
+
+class ConversationMessageRequest(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=30000)
+    ai_status: Literal["success", "clarification_needed", "blocked", "generation_failed", "error"] | None = None
+    original_question: str | None = Field(default=None, max_length=5000)
+    clarification_question: str | None = Field(default=None, max_length=5000)
+
 
 # ADMIN ONLY CONTROLS
 # Expected information to change role from the frontend
@@ -221,6 +249,73 @@ def logout(response: Response, session: str | None = Cookie(default=None)):
     }
 
 
+# Saved conversation endpoints (all require authentication).
+@app.get("/api/conversations")
+def api_list_conversations(
+    limit: int = Query(default=50, ge=1, le=100),
+    current_user: dict = Depends(get_current_user),
+):
+    return {"conversations": list_conversations(current_user["user_id"], limit)}
+
+
+@app.post("/api/conversations", status_code=201)
+def api_create_conversation(current_user: dict = Depends(get_current_user)):
+    return create_conversation(current_user["user_id"])
+
+
+@app.get("/api/conversations/{conversation_id}")
+def api_get_conversation(
+    conversation_id: int,
+    current_user: dict = Depends(get_current_user),
+):
+    result = get_conversation(current_user["user_id"], conversation_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Conversation not found.")
+    return result
+
+
+@app.patch("/api/conversations/{conversation_id}")
+def api_rename_conversation(
+    conversation_id: int,
+    request: RenameConversationRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    title = ' '.join(request.title.split())
+    if not title:
+        raise HTTPException(status_code=422, detail="Conversation title cannot be blank.")
+    if not rename_conversation(current_user["user_id"], conversation_id, title):
+        raise HTTPException(status_code=404, detail="Conversation not found.")
+    return {"status": "success", "title": title}
+
+
+@app.delete("/api/conversations/{conversation_id}")
+def api_delete_conversation(
+    conversation_id: int,
+    current_user: dict = Depends(get_current_user),
+):
+    if not delete_conversation(current_user["user_id"], conversation_id):
+        raise HTTPException(status_code=404, detail="Conversation not found.")
+    return {"status": "success"}
+
+
+@app.post("/api/conversations/{conversation_id}/messages", status_code=201)
+def api_add_conversation_message(
+    conversation_id: int,
+    request: ConversationMessageRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    if not request.content.strip():
+        raise HTTPException(status_code=422, detail="Message cannot be blank.")
+    result = add_message(
+        current_user["user_id"], conversation_id, request.role,
+        request.content, request.ai_status, request.original_question,
+        request.clarification_question,
+    )
+    if result is None:
+        raise HTTPException(status_code=404, detail="Conversation not found.")
+    return result
+
+
 # Receive a question from frontend
 @app.post("/api/query")
 def process_query(
@@ -280,7 +375,13 @@ def process_query(
 
     # Step 3: Process question using AI agent
     try:
-        ai_result = process_question(request.question)
+        ai_result = process_question(
+            request.question,
+            history=[
+                turn.model_dump(exclude_none=True)
+                for turn in request.history
+            ]
+        )
 
     except RuntimeError:
         log_event(
@@ -438,7 +539,8 @@ def process_query(
         explanation = explain_results(
             request.question,
             result["columns"],
-            result["rows"]
+            result["rows"],
+            sql=sql_request
         )
 
     except RuntimeError:
@@ -460,7 +562,8 @@ def process_query(
         "status": "success",
         "response": explanation,
         "columns": result["columns"],
-        "rows": result["rows"]
+        "rows": result["rows"],
+        "approved_sql": sql_request
     }
 
 # Allow user to change their password
