@@ -153,6 +153,23 @@ def _parse_unified_json(raw: str) -> dict:
     if status not in ("success", "clarification_needed", "generation_failed"):
         raise ValueError("Invalid status returned by model.")
 
+
+    sql = data.get("sql")
+    response = data.get("response")
+
+    if status == "success":
+        if not isinstance(sql, str) or not sql.strip():
+            raise ValueError("Successful response requires SQL.")
+        if response is not None:
+            raise ValueError("Successful response must have a null explanation.")
+
+    else:
+        if sql is not None:
+            raise ValueError("Non-success responses must not contain SQL.")
+        if not isinstance(response, str) or not response.strip():
+            raise ValueError("A clarification or failure reason is required.")
+
+
     return {
         "status": status,
         "sql": data.get("sql"),
@@ -188,21 +205,32 @@ def process_question(question: str) -> dict:
             result["sql"] = sql
 
         return result
-    except (ValueError, json.JSONDecodeError) as exc:
-        logger.warning("Could not parse unified response: %s; output=%r", exc, raw)
+
+    except ValueError as exc:
+        logger.warning(
+            "Invalid AI response: %s; output=%r",
+            exc,
+            raw
+        )
+
         return {
-            "status": "clarification_needed",
+            "status": "generation_failed",
             "sql": None,
-            "response": "Could you specify exactly which records and filtering you want?",
+            "response": "The AI could not generate a valid response. Please try again.",
         }
 
 
 def clarify_question(question: str) -> dict:
     """Compatibility wrapper for individual endpoint tests."""
     res = process_question(question)
+
+    needs_clarification = (
+        res["status"] == "clarification_needed"
+    )
+
     return {
-        "needs_clarification": res["status"] == "clarification_needed",
-        "question": res["response"] or ""
+        "needs_clarification": needs_clarification,
+        "question": res["response"] if needs_clarification else ""
     }
 
 
