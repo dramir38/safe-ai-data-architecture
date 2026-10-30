@@ -30,7 +30,6 @@ services:
       REP_DB_full: postgres://replica_user:secretpassword@db_REPLICA_full:5432/Replica?sslmode=prefer
       REP_DB_masked: postgres://replica_user:secretpassword@db_REPLICA_masked:5432/Replica?sslmode=prefer
       MASK_SECRET: xx4fJ33po0bRQf94h24d100yL
-      REPLICATION_MODE: full # change to masked for rules.json to become active
     volumes:
       - ./replicator/rules.json:/app/rules.json:ro
     depends_on:

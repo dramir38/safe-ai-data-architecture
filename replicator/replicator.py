@@ -1,6 +1,7 @@
-import os, tempfile, psycopg, schedule, time, traceback
+import os, tempfile, psycopg, schedule, time, traceback, datetime
 from psycopg import sql
 from sanitize import load_rules, validate_rules, make_line_masker, fetch_key_info, masking_plan
+#from backend.audit import log_event
 
 MODES = ("full", "masked")
 
@@ -110,14 +111,33 @@ def replicate(mode: str, db_destination: str, rules_path: str = "rules.json") ->
 
 def replication_subroutine():
     try:
+        # forces replication to happen to different databases.
         assert os.environ["REP_DB_full"] != os.environ["REP_DB_masked"], \
             "both replication passes are happening to the same replica database. Force different databases for the different replication types."
+
+        # actual replication of both dbs
         replicate("full", "REP_DB_full")
         replicate("masked", "REP_DB_masked")
+
+        # logging and terminal output of successful replication
         print("\n----------FULL REPLICATION FINISHED----------", flush=True)
+        # logging is not working
+        """log_event(
+            event_type="Full Replication Completed",
+            status="success",
+            reason="replication time interval was reached, replication occurred",
+        )"""
         return
+
     except Exception:
-        print("An error occured during replication", flush=True)
+        # logging and terminal output of failed replication
+        print("An error occurred during replication", flush=True)
+        #logging is not working
+        """log_event(
+            event_type="Full Replication Failed",
+            status="error",
+            reason="replication time interval was reached, but an error occurred during replication",
+        )"""
         traceback.print_exc()
 
 

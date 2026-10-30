@@ -84,11 +84,10 @@ This project focus on creating AI safety tools for models that interact with sen
 
 ## <p align="center"> Troubleshooting </p>  
 
-- **Windows** -> Try installing WSL. In the "Turn Windows features on or off" wizard, click and add "Windows Subsystem for Linux". 
-- Replicate database
-- Secure database key
-- Create UI stack
-- General securing of stack
+- **Issue with page** pull the github before composing.
+- **Windows** -> Try installing WSL. In the "Turn Windows features on or off" wizard, click and add "Windows Subsystem for Linux".
+- **Issue with page** -> Inspect page, go to network tab, disable cache, reload page
+- 
 
 ## <p align="center"> To Do </p>  
 
