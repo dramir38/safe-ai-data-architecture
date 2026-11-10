@@ -31,6 +31,7 @@ pagila_schema = """
 POSTGRESQL SCHEMA (Pagila Database):
 1. actor (actor_id, first_name, last_name, last_update)
 
+
 2. address (address_id, address, address2, district, city_id, postal_code, phone, last_update)
 3. category (category_id, name, last_update)
 4. city (city_id, city, country_id, last_update)
@@ -49,33 +50,47 @@ POSTGRESQL SCHEMA (Pagila Database):
 KNOWN RELATIONSHIPS:
 - film.film_id = inventory.film_id
 
+
 - inventory.inventory_id = rental.inventory_id
+
 
 - rental.rental_id = payment.rental_id
 
+
 - film.film_id = film_category.film_id
+
 
 - category.category_id = film_category.category_id
 
+
 - film.film_id = film_actor.film_id
+
 
 - actor.actor_id = film_actor.actor_id
 
+
 - rental.customer_id = customer.customer_id
 
+
 - payment.customer_id = customer.customer_id
+
 
 
 IMPORTANT FIELD MEANINGS:
 - film.rating is a CONTENT CLASSIFICATION: G, PG, PG-13, R, or NC-17.
 
+
 - film.rating is NOT a review score, audience rating, or quality ranking.
+
 
 - The listed schema has no audience review-score field.
 
+
 - Film popularity can be measured by counting rentals, if requested.
 
+
 - Film rental revenue can be measured using payment amounts and rental records.
+
 
 """
 
@@ -291,7 +306,7 @@ def clarify_question(question: str) -> dict:
     res = process_question(question)
 
     needs_clarification = (
-        res["status"] == "clarification_needed"
+            res["status"] == "clarification_needed"
     )
 
     return {
@@ -367,12 +382,11 @@ def resolve_question(original_question: str, clarification_question: str, user_a
 # ---------------------------------------------------------------------------
 explanation_prompt = ChatPromptTemplate.from_messages([
     SystemMessage(content=(
-        "Explain database query results clearly and accurately. "
-        "Use only the supplied SQL and result rows. "
-        "Never invent rankings, order, reviews, or popularity claims. "
-        "If SQL is not supplied, do not infer how rows were sorted. "
-        "The film.rating field contains content classifications, not review scores. "
-        "Keep the explanation short."
+        "You are a helpful movie database assistant. "
+        "Your job is to present the actual query results clearly to the user using the supplied rows. "
+        "Always list the specific film titles and their corresponding values (like length or rental count) from the rows provided. "
+        "Do NOT explain the SQL query, do NOT talk about 'SELECT' or 'LIMIT', and do not describe how the database works. "
+        "Present the results cleanly. Never invent rankings, order, reviews, or popularity claims."
     )),
     ("human", "Question: {question}\nSQL: {sql}\nColumns: {columns}\nRows: {rows}"),
 ])
