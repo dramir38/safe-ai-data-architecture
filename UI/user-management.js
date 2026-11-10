@@ -83,10 +83,19 @@
     return error;
   }
 
+
   async function api(url, options = {}) {
-    let response;
-    try {
-      response = await fetch(url, {
+      // Determine whether this request modifies data
+      const method = (options.method || 'GET').toUpperCase();
+
+      // Use CSRF protection for state-changing requests
+      const request = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)
+          ? csrfFetch
+          : fetch;
+
+      let response;
+      try {
+        response = await request(url, {
         method: options.method || 'GET',
         credentials: 'same-origin',
         cache: 'no-store',

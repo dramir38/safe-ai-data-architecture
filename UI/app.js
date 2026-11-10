@@ -122,12 +122,22 @@ function showHistoryError(message = '') {
   historyError.hidden = !message;
 }
 
+
 async function historyAPI(path, options = {}) {
-  const response = await fetch(path, {
-    credentials: 'same-origin',
-    ...options,
-    headers: {'Content-Type': 'application/json', ...(options.headers || {})}
-  });
+    const method = (options.method || 'GET').toUpperCase();
+
+    const request = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)
+        ? csrfFetch
+        : fetch;
+
+    const response = await request(path, {
+        credentials: 'same-origin',
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+        }
+    });
   if (response.status === 401) {
     sessionStorage.removeItem('safeAiSession');
     localStorage.removeItem('safeAiSession');
@@ -364,7 +374,7 @@ async function sendMessage(text) {
       return;
     }
 
-    const response = await fetch(AGENT_API_URL, {
+    const response = await csrfFetch(AGENT_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
@@ -481,7 +491,7 @@ const logoutButton = document.getElementById('logoutButton');
 logoutButton?.addEventListener('click', async () => {
   logoutButton.disabled = true;
   try {
-    const response = await fetch('/api/logout', {
+    const response = await csrfFetch('/api/logout', {
       method: 'POST',
       credentials: 'same-origin'
     });
@@ -540,7 +550,7 @@ changePasswordForm?.addEventListener('submit', async event => {
 
   savePasswordButton.disabled = true;
   try {
-    const response = await fetch('/api/change_password', {
+    const response = await csrfFetch('/api/change_password', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },

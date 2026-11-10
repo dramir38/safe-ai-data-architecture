@@ -6,12 +6,13 @@ cleanup expired tokens - removed expired sessions from storage
 '''
 import secrets
 import hashlib
+import hmac
 
 from datetime import datetime, timezone, timedelta
 from contextlib import closing
 from sqlite_db import get_connection
 
-
+## FRONTEND SESSION COOKIE
 SESSION_DURATION = timedelta(minutes=30)
 
 
@@ -133,3 +134,107 @@ def revoke_all_user_sessions(user_id: int) -> None:
                 """,
                 (datetime.now(timezone.utc).isoformat(), user_id)
             )
+
+#CSRF COOKIES
+
+
+# Generate a CSRF token associated with an active session
+def generate_csrf_token(session_token: str) -> str | None:
+
+    # Step 1: Confirm the session is valid
+    if not get_session(session_token):
+        return None
+
+    # Step 2: Derive a separate, stable CSRF token
+    csrf_token = hmac.new(
+        session_token.encode(),
+        b"safe-ai-csrf-v1",
+        hashlib.sha256
+    ).hexdigest()
+
+    # Step 3: Hash both tokens for database lookup/storage
+    session_hash = hashlib.sha256(
+        session_token.encode()
+    ).hexdigest()
+
+    csrf_hash = hashlib.sha256(
+        csrf_token.encode()
+    ).hexdigest()
+
+    now = datetime.now(timezone.utc).isoformat()
+
+    # Step 4: Associate the CSRF hash with this session
+    with closing(get_connection()) as conn:
+        with conn:
+            cursor = conn.execute(
+                """
+                UPDATE sessions
+                SET csrf_token_hash = ?
+                WHERE token_hash = ?
+                  AND revoked_at IS NULL
+                  AND expires_at > ?
+                """,
+                (csrf_hash, session_hash, now)
+            )
+
+    if cursor.rowcount != 1:
+        return None
+
+    # Return the CSRF token, never the session token
+    return csrf_token
+
+
+# Validate a CSRF token against its authenticated session
+def validate_csrf_token(
+    session_token: str,
+    csrf_token: str | None
+) -> bool:
+
+    # Step 1: Reject missing tokens
+    if not session_token or not csrf_token:
+        return False
+
+    # Step 2: Hash the submitted tokens
+    session_hash = hashlib.sha256(
+        session_token.encode()
+    ).hexdigest()
+
+    csrf_hash = hashlib.sha256(
+        csrf_token.encode()
+    ).hexdigest()
+
+    now = datetime.now(timezone.utc).isoformat()
+
+    # Step 3: Retrieve CSRF hash from an active session
+    with closing(get_connection()) as conn:
+        row = conn.execute(
+            """
+            SELECT s.csrf_token_hash
+            FROM sessions AS s
+            JOIN users AS u ON s.user_id = u.user_id
+            WHERE s.token_hash = ?
+              AND s.revoked_at IS NULL
+              AND s.expires_at > ?
+              AND u.is_active = 1
+            """,
+            (session_hash, now)
+        ).fetchone()
+
+    if row is None or row["csrf_token_hash"] is None:
+        return False
+
+    # Step 4: Recalculate the expected CSRF token
+    expected_token = hmac.new(
+        session_token.encode(),
+        b"safe-ai-csrf-v1",
+        hashlib.sha256
+    ).hexdigest()
+
+    # Step 5: Verify both the session binding and stored hash
+    return (
+        secrets.compare_digest(csrf_token, expected_token)
+        and secrets.compare_digest(
+            csrf_hash,
+            row["csrf_token_hash"]
+        )
+    )

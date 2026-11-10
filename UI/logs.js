@@ -261,7 +261,7 @@
   signOutButton.addEventListener('click', async () => {
     signOutButton.disabled = true;
     try {
-      const response = await fetch('/api/logout', {
+      const response = await csrfFetch('/api/logout', {
         method: 'POST', credentials: 'same-origin'
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -306,7 +306,7 @@
 
     savePasswordButton.disabled = true;
     try {
-      const response = await fetch('/api/change_password', {
+      const response = await csrfFetch('/api/change_password', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
