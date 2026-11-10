@@ -10,6 +10,7 @@ from typing import Literal
 from contextlib import asynccontextmanager
 from datetime import date
 
+from rate_limit import check_rate_limit
 from users import (generate_password, change_password, get_user_id, get_must_change_password,
 get_password_hash, delete_user, get_user_role, change_user_role, add_user, manager_get_users, admin_get_users, activate_user)
 from auth import password_match, hash_password, verify_password
@@ -189,6 +190,45 @@ def require_csrf(
         raise HTTPException(
             status_code=403,
             detail="Invalid or missing CSRF token."
+        )
+
+    return current_user
+
+# Limit AI queries to 5 requests per minute per user
+def require_query_rate_limit(
+    current_user: dict = Depends(get_current_user)
+):
+
+    try:
+        retry_after = check_rate_limit(
+            user_id=current_user["user_id"],
+            endpoint="/api/query",
+            limit=5,
+            window_seconds=60
+        )
+
+    except sqlite3.Error:
+        raise HTTPException(
+            status_code=503,
+            detail="Rate limiting service unavailable."
+        )
+
+    # Reject requests that exceed the limit
+    if retry_after > 0:
+
+        log_event(
+            event_type="api_rate_limit",
+            status="blocked",
+            user_id=current_user["user_id"],
+            reason="AI query rate limit exceeded."
+        )
+
+        raise HTTPException(
+            status_code=429,
+            detail="Too many AI requests. Please try again later.",
+            headers={
+                "Retry-After": str(retry_after)
+            }
         )
 
     return current_user
@@ -431,7 +471,7 @@ def api_add_conversation_message(
 
 
 # Receive a question from frontend
-@app.post("/api/query", status_code=201, dependencies=[Depends(require_csrf)])
+@app.post("/api/query", status_code=201, dependencies=[Depends(require_csrf), Depends(require_query_rate_limit)])
 def process_query(
     request: QueryRequest,
     current_user: dict = Depends(get_current_user)

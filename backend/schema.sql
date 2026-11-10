@@ -122,3 +122,16 @@ CREATE TABLE IF NOT EXISTS conversation_messages (
 
 CREATE INDEX IF NOT EXISTS idx_conversation_messages_order
 ON conversation_messages(conversation_id, message_id);
+
+CREATE TABLE IF NOT EXISTS api_rate_limits (
+    user_id INTEGER NOT NULL,
+    endpoint TEXT NOT NULL,
+    window_start INTEGER NOT NULL,
+    request_count INTEGER NOT NULL DEFAULT 0,
+
+    PRIMARY KEY (user_id, endpoint),
+
+    FOREIGN KEY (user_id)
+        REFERENCES users(user_id)
+        ON DELETE CASCADE
+);
