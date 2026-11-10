@@ -389,6 +389,29 @@ async function sendMessage(text) {
       return;
     }
 
+    // Handle API rate limiting
+    if (response.status === 429) {
+        const retryAfter = parseInt(
+            response.headers.get('Retry-After') || '60',
+            10
+        );
+
+        const seconds = Number.isFinite(retryAfter)
+            && retryAfter > 0 ? retryAfter : 60;
+
+        const message =
+            `You've reached the limit of 5 AI requests per minute. ` +
+            `Please try again in ${seconds} seconds.`;
+
+        addMessage('assistant', message);
+        await saveMessage('assistant', message, {
+            ai_status: 'error'
+        });
+
+        return;
+    }
+
+
     // Handle other HTTP errors
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
