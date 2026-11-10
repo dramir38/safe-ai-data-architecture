@@ -1,6 +1,8 @@
 # API endpoints, request validation, orchestration, responses
 import uvicorn
 import sqlite3
+import time
+
 from fastapi import FastAPI, HTTPException, Response, Cookie, Depends, Query, Header, Request
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -96,6 +98,20 @@ class NewUserRequest(BaseModel):
 class DeleteUserRequest(BaseModel):
     username: str
 
+# Measure the time spent in each processing stage
+def timed_call(stage, request_id, function, *args, **kwargs):
+    start = time.perf_counter()
+
+    try:
+        return function(*args, **kwargs)
+
+    finally:
+        elapsed = time.perf_counter() - start
+
+        print(
+            f"[PERF] {request_id} | {stage}: {elapsed:.2f}s",
+            flush=True
+        )
 
 def get_authenticated_user(session: str | None = Cookie(default=None)) -> dict:
 
@@ -473,7 +489,10 @@ def process_query(
 
     # Step 3: Process question using AI agent
     try:
-        ai_result = process_question(
+        ai_result = timed_call(
+            "AI SQL generation",
+            request_id,
+            process_question,
             request.question,
             history=[
                 turn.model_dump(exclude_none=True)
@@ -585,7 +604,10 @@ def process_query(
 
     # Step 9: Send SQL to security proxy
     try:
-        result = validate_and_execute_sql(
+        result = timed_call(
+            "Security proxy + database",
+            request_id,
+            validate_and_execute_sql,
             sql_request,
             role=current_user["role"]
         )
@@ -634,7 +656,10 @@ def process_query(
 
     # Step 12: Ask AI to explain approved results
     try:
-        explanation = explain_results(
+        explanation = timed_call(
+            "AI result explanation",
+            request_id,
+            explain_results,
             request.question,
             result["columns"],
             result["rows"],

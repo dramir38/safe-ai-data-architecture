@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import re
+import time
 from typing import Any, Optional, Literal
 
 from fastapi import FastAPI, HTTPException
@@ -394,12 +395,52 @@ explanation_chain = explanation_prompt | llm
 
 
 def explain_results(question: str, columns: list, rows: list, sql: Optional[str] = None) -> str:
-    return explanation_chain.invoke({
-        "question": question,
-        "sql": sql or "Not supplied",
-        "columns": json.dumps(columns, default=str),
-        "rows": json.dumps(rows, default=str),
-    }).strip()
+
+    # Fast path: display simple two-column results directly
+    if (
+        len(columns) == 2
+        and rows
+        and all(
+            isinstance(row, (list, tuple)) and len(row) == 2
+            for row in rows
+        )
+    ):
+        lines = [
+            f"{index}. {row[0]} - {columns[1]} {row[1]}"
+            for index, row in enumerate(rows, start=1)
+        ]
+
+        logger.warning(
+            "[AGENT PERF] Direct formatting used for %d rows",
+            len(rows)
+        )
+
+        return "Here are the results:\n" + "\n".join(lines)
+
+
+    formatted_rows = json.dumps(rows, default=str)
+    start = time.perf_counter()
+
+    try:
+        explanation = explanation_chain.invoke({
+            "question": question,
+            "sql": sql or "Not supplied",
+            "columns": json.dumps(columns, default=str),
+            "rows": formatted_rows,
+        })
+
+        return explanation.strip()
+
+    finally:
+        elapsed = time.perf_counter() - start
+
+        logger.warning(
+            "[AGENT PERF] Explanation: %.2fs | Rows: %d | Input data: %d chars",
+            elapsed,
+            len(rows),
+            len(formatted_rows)
+        )
+
 
 # ---------------------------------------------------------------------------
 # 7. FASTAPI REQUEST MODELS

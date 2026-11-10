@@ -638,3 +638,8 @@ body.dark-theme .password-dialog { background: #182238; color: #edf1ff; border-c
 body.dark-theme .password-form > p:not(.password-error) { color: #abb8d3; }
 body.dark-theme .password-form input { background: #101827; border-color: #35415d; color: #edf1ff; }
 body.dark-theme .password-form-actions button:not([type="submit"]) { background: #252f45; color: #edf1ff; border-color: #35415d; }
+
+/* Preserve line breaks in AI responses */
+.message.assistant .bubble {
+    white-space: pre-line;
+}
