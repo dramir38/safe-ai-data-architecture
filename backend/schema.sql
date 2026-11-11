@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS users (
         CHECK (role IN ('user', 'manager', 'admin')),
     is_active INTEGER NOT NULL DEFAULT 1
         CHECK (is_active IN (0, 1)),
+    must_change_password INTEGER NOT NULL DEFAULT 0
+        CHECK (must_change_password IN (0, 1)),
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -48,6 +50,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     session_id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL,
     token_hash TEXT NOT NULL UNIQUE,
+    csrf_token_hash TEXT,
     created_at TEXT NOT NULL,
     expires_at TEXT NOT NULL,
     revoked_at TEXT,
@@ -89,3 +92,46 @@ ON audit_logs(request_id);
 
 CREATE INDEX IF NOT EXISTS idx_audit_timestamp
 ON audit_logs(timestamp);
+
+-- User-owned saved chat history. Existing SQLite databases receive these tables
+-- automatically at startup because initialize_database executes this schema.
+CREATE TABLE IF NOT EXISTS conversations (
+    conversation_id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    title TEXT NOT NULL DEFAULT 'New chat',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_conversations_user_updated
+ON conversations(user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS conversation_messages (
+    message_id INTEGER PRIMARY KEY,
+    conversation_id INTEGER NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    content TEXT NOT NULL,
+    ai_status TEXT,
+    original_question TEXT,
+    clarification_question TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (conversation_id)
+        REFERENCES conversations(conversation_id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_conversation_messages_order
+ON conversation_messages(conversation_id, message_id);
+
+CREATE TABLE IF NOT EXISTS api_rate_limits (
+    user_id INTEGER NOT NULL,
+    endpoint TEXT NOT NULL,
+    window_start INTEGER NOT NULL,
+    request_count INTEGER NOT NULL DEFAULT 0,
+
+    PRIMARY KEY (user_id, endpoint),
+
+    FOREIGN KEY (user_id)
+        REFERENCES users(user_id)
+        ON DELETE CASCADE
+);

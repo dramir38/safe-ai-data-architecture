@@ -42,6 +42,33 @@ def initialize_database(db_path=None) -> None:
         # Execute all SQL statements in schema.sql
         conn.executescript(schema)
 
+        # Check whether the sessions table supports CSRF tokens
+        columns = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(sessions)")
+        }
+
+        # Add CSRF token storage to existing databases
+        if "csrf_token_hash" not in columns:
+            conn.execute("""
+                ALTER TABLE sessions
+                ADD COLUMN csrf_token_hash TEXT
+            """)
+
+        # Check the existing users table for the new column
+        columns = {
+            row[1]
+            for row in conn.execute("PRAGMA table_info(users)")
+        }
+
+        # Add the column if it doesn't already exist
+        if "must_change_password" not in columns:
+            conn.execute("""
+                ALTER TABLE users
+                ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0
+                CHECK (must_change_password IN (0, 1))
+            """)
+
         # Commit changes
         conn.commit()
 

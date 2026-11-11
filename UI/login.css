@@ -94,3 +94,120 @@ body {
     letter-spacing:-1.3px;
     margin:12px 0 15px
 }
+
+/* Required Password Change Modal */
+
+.password-modal {
+    width: min(440px, calc(100% - 32px));
+    max-height: calc(100vh - 32px);
+    padding: 0;
+    border: 1px solid #304160;
+    border-radius: 16px;
+    background: #121a2e;
+    color: #f6f7ff;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    overflow-y: auto;
+}
+
+.password-modal::backdrop {
+    background: rgba(5, 9, 20, 0.85);
+    backdrop-filter: blur(6px);
+}
+
+.password-modal-content {
+    display: flex;
+    flex-direction: column;
+    padding: 32px;
+}
+
+.password-modal-icon {
+    font-size: 30px;
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+.password-modal h2 {
+    font-size: 24px;
+    text-align: center;
+    margin: 0 0 12px;
+}
+
+.password-modal-description {
+    color: #aab7d3;
+    font-size: 14px;
+    line-height: 1.6;
+    text-align: center;
+    margin: 0 0 24px;
+}
+
+.password-modal label {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0 0 8px;
+}
+
+.password-modal input {
+    width: 100%;
+    padding: 13px 14px;
+    margin-bottom: 18px;
+    border: 1px solid #304160;
+    border-radius: 8px;
+    background: #151f33;
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+}
+
+.password-modal input:focus {
+    outline: none;
+    border-color: #806aff;
+    box-shadow: 0 0 0 3px rgba(118, 87, 255, 0.15);
+}
+
+.password-modal-error {
+    color: #ff9999;
+    font-size: 13px;
+    margin: 0 0 14px;
+}
+
+.password-modal-error[hidden] {
+    display: none;
+}
+
+#savePasswordBtn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(100deg, #5334dc, #6744f4);
+    color: white;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#savePasswordBtn:hover {
+    filter: brightness(1.12);
+}
+
+#passwordChangeSignOut {
+    margin-top: 12px;
+    padding: 12px;
+    border: none;
+    background: transparent;
+    color: #aab7d3;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+#passwordChangeSignOut:hover {
+    color: white;
+}
+
+@media (max-width: 480px) {
+    .password-modal-content {
+        padding: 24px;
+    }
+}

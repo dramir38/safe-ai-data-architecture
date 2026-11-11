@@ -41,11 +41,14 @@
            hidden>
 
           <p class="section-label">Administration</p>
-
-          <a class="chat-item admin-link" href="admin.html">
+          <!-- We can save this until it is ready.
+          /<a class="chat-item admin-link" href="admin.html">
               ▦ Admin Dashboard
           </a>
-
+          -->
+          <a class="chat-item admin-link" href="user-management.html">
+            ♙ User Management
+          </a>
           <a class="chat-item admin-link" href="logs.html">
               ≡ System Logs
           </a>
@@ -79,7 +82,7 @@
 
           <div class="account-menu-wrap">
             <button class="account-button" id="accountButton" aria-expanded="false" aria-controls="accountMenu">
-              <span class="avatar">OE</span>
+              <span class="avatar" id="accountAvatar">OE</span>
               <span class="account-summary">
                 <strong>Omari Edwards</strong>
                 <small>Analyst · Sandbox</small>
@@ -94,6 +97,7 @@
               <div class="menu-divider"></div>
               <div class="access-badge"><span>●</span> Sandbox access</div>
               <div class="access-detail">Production database access is blocked.</div>
+              <button class="account-action-button" id="changePasswordButton" type="button">Change Password</button>
               <button class="logout-button" id="logoutButton" type="button">Sign out</button>
             </div>
           </div>
@@ -156,6 +160,24 @@
     </aside>
   </div>
 
+  <dialog class="password-dialog" id="changePasswordDialog" aria-labelledby="changePasswordTitle">
+    <form id="changePasswordForm" class="password-form">
+      <h2 id="changePasswordTitle">Change password</h2>
+      <p>Enter your current password and choose a new one with at least 12 characters.</p>
+      <label for="currentPassword">Current password</label>
+      <input type="password" id="currentPassword" autocomplete="current-password" required />
+      <label for="newPassword">New password</label>
+      <input type="password" id="newPassword" autocomplete="new-password" minlength="12" required />
+      <label for="confirmPassword">Confirm new password</label>
+      <input type="password" id="confirmPassword" autocomplete="new-password" minlength="12" required />
+      <p id="passwordError" class="password-error" role="alert" hidden></p>
+      <div class="password-form-actions">
+        <button type="button" id="cancelPasswordButton">Cancel</button>
+        <button type="submit" id="savePasswordButton">Update password</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="csrf.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Management | Safe AI</title>
+  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="logs.css" />
+  <link rel="stylesheet" href="user-management.css?v=20261029-darkfix" />
+</head>
+<body>
+  <div class="dashboard-shell" id="dashboardShell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html" aria-label="Safe AI chat home"><span class="brand-mark">SA</span><span><strong>Safe AI</strong><small>Data Architecture</small></span></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="index.html"><span>⌂</span> Home / AI Chat</a>
+        <a href="index.html#conversation"><span>▤</span> Chats</a>
+        <!--<a href="admin.html"><span>▦</span> Dashboard</a>-->
+        <a class="active" href="user-management.html" aria-current="page"><span>♙</span> User Management</a>
+        <a href="logs.html"><span>≡</span>System Logs</a>
+        <!--<a href="admin.html#settings"><span>⚙</span> Settings</a>-->
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="protected-card"><span class="live-dot"></span><strong>System protected</strong><p>Manage accounts and access levels for the Safe AI application.</p></div>
+      <div class="sidebar-bottom">
+        <span class="avatar" id="sidebarAvatar">SA</span>
+        <div class="user-label"><strong id="sidebarName">Administrator</strong><small id="sidebarRole">Admin · Sandbox</small></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div><span class="eyebrow">ACCESS CONTROL</span><h1>User Management</h1><p>Review user accounts, roles, and account status.</p></div>
+        <div class="top-actions">
+          <span class="environment"><span class="live-dot"></span> Sandbox environment</span>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">☾ <span>Dark mode</span></button>
+          <!--<a class="text-link" href="admin.html">← Dashboard</a>-->
+          <div class="users-account-wrap">
+            <button class="users-account-button" id="accountChip" type="button"
+                    aria-expanded="false" aria-controls="usersAccountMenu" aria-label="Open account menu">
+              <span class="users-account-avatar" id="topAvatar">SA</span>
+              <span class="users-account-summary"><strong id="topName">Administrator</strong><small id="topRole">Admin · Sandbox</small></span>
+              <span aria-hidden="true">⌄</span>
+            </button>
+            <div class="users-account-menu" id="usersAccountMenu" hidden>
+              <div class="users-account-heading">SIGNED IN AS</div>
+              <strong id="usersMenuName">Administrator</strong>
+              <span id="usersMenuRole">Administrator account</span>
+              <div class="users-account-divider"></div>
+              <button class="users-account-action" type="button" id="changePasswordBtn">Change Password</button>
+              <button class="users-account-action users-signout-action" type="button" id="signOutBtn">Sign out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="user-summary" aria-label="User account summary">
+        <article class="user-stat"><span class="user-stat-icon purple">♙</span><div><small>Total users</small><strong id="totalUsers">0</strong><span>Accounts in the database</span></div></article>
+        <article class="user-stat"><span class="user-stat-icon green">✓</span><div><small>Active accounts</small><strong id="activeUsers">0</strong><span>Enabled accounts</span></div></article>
+        <article class="user-stat"><span class="user-stat-icon blue">▦</span><div><small>Administrators</small><strong id="adminUsers">0</strong><span>Administrator accounts</span></div></article>
+      </section>
+
+      <section class="panel users-panel">
+        <div class="users-heading"><div><h2>All users</h2><p>Manage application accounts and access levels.</p></div><div class="users-heading-actions"><button class="secondary-action" id="refreshUsersBtn" type="button">Refresh</button><button class="primary-action" id="addUserBtn" type="button"><span>＋</span> Add user</button></div></div>
+        <div class="users-toolbar"><label class="search-box"><span>⌕</span><input id="userSearch" type="search" placeholder="Search username or user ID…" aria-label="Search users" /></label><label class="filter-label">Role <select id="roleFilter"><option value="all">All roles</option><option value="admin">Administrator</option><option value="manager">Manager</option><option value="user">User</option></select></label><label class="filter-label">Status <select id="statusFilter"><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label></div>
+        <p id="usersFeedback" class="users-feedback" role="alert" hidden></p><div class="table-wrap users-table-wrap" role="region" tabindex="0" aria-label="Scrollable user account table"><table class="users-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>User ID</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="usersTableBody"></tbody></table><div id="emptyUsers" class="empty-users">Loading accounts…</div></div>
+        <div class="users-foot"><span id="resultsCount">Loading accounts…</span><span>Changes are saved to the application database</span></div>
+      </section>
+      <p class="user-notice"><span>ⓘ</span> Deactivate disables login without deleting the user record. The backend checks administrator permissions for every account change.</p>
+      <footer class="page-footer">Safe AI Data Architecture <span>•</span> User management</footer>
+    </main>
+
+  <dialog class="user-dialog" id="userDialog" aria-labelledby="dialogTitle">
+    <form id="addUserForm" method="dialog">
+      <div class="dialog-heading"><div><span class="eyebrow">NEW ACCOUNT</span><h2 id="dialogTitle">Add user</h2><p>Create a new application login. A temporary password will be shown once.</p></div><button class="dialog-close" id="closeDialogBtn" type="button" aria-label="Close">×</button></div>
+      <label>Username<input id="newUsername" name="username" required maxlength="80" autocomplete="off" placeholder="e.g. testuser" /></label>
+      <label>Role<select id="newUserRole" name="role"><option value="user">User</option><option value="manager">Manager</option><option value="admin">Administrator</option></select></label>
+      <div class="dialog-actions"><button class="secondary-action" id="cancelAddBtn" type="button">Cancel</button><button class="primary-action" type="submit">Add user</button></div>
+    </form>
+  </dialog>
+  <dialog class="user-dialog password-dialog" id="passwordDialog" aria-labelledby="passwordDialogTitle">
+    <div class="password-content">
+      <span class="eyebrow">ACCOUNT CREATED</span>
+      <h2 id="passwordDialogTitle">Save the temporary password</h2>
+      <p>The account <strong id="createdUsername"></strong> was created. Share this password securely. It won't appear here again after you close this window.</p>
+      <label for="temporaryPassword">Temporary password</label>
+      <div class="password-row"><input id="temporaryPassword" type="text" readonly spellcheck="false" autocomplete="off" /><button class="secondary-action" id="copyPasswordBtn" type="button">Copy</button></div>
+      <div class="dialog-actions"><button class="primary-action" id="closePasswordBtn" type="button">Done</button></div>
+    </div>
+  </dialog>
+  <dialog class="user-dialog change-password-dialog" id="changePasswordDialog" aria-labelledby="changePasswordTitle">
+    <form id="changePasswordForm" class="change-password-form">
+      <div class="dialog-heading"><div><span class="eyebrow">ACCOUNT SECURITY</span><h2 id="changePasswordTitle">Change password</h2><p>Use at least 12 characters for the new password.</p></div><button type="button" class="dialog-close" id="cancelPasswordX" aria-label="Close">×</button></div>
+      <label for="currentPassword">Current password</label>
+      <input id="currentPassword" type="password" autocomplete="current-password" required />
+      <label for="newPassword">New password</label>
+      <input id="newPassword" type="password" autocomplete="new-password" minlength="12" required />
+      <label for="confirmPassword">Confirm new password</label>
+      <input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" required />
+      <p class="password-error" id="changePasswordError" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="secondary-action" id="cancelPasswordBtn" type="button">Cancel</button><button class="primary-action" id="savePasswordBtn" type="submit">Update password</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+  <script src="csrf.js"></script>
+  <script src="user-management.js"></script>
+</body>
+</html>

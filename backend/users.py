@@ -22,7 +22,9 @@ def change_password(username: str, password_hash: str) -> None:
             cursor = conn.execute(
                 """
                 UPDATE users
-                SET password_hash = ?, updated_at = ?
+                SET password_hash = ?,
+                    must_change_password = 0,
+                    updated_at = ?
                 WHERE username = ? AND is_active = 1
                 """,
                 (
@@ -94,6 +96,23 @@ def get_password_hash(username: str) -> str | None:
 
         return row["password_hash"]
 
+# Check whether a user must change their password
+def get_must_change_password(username: str) -> bool:
+    with closing(get_connection()) as conn:
+        row = conn.execute(
+            """
+            SELECT must_change_password
+            FROM users
+            WHERE username = ? AND is_active = 1
+            """,
+            (username,)
+        ).fetchone()
+
+        if row is None:
+            raise ValueError("User not found or inactive.")
+
+        return bool(row["must_change_password"])
+
 # retrieves user's role from the db
 def get_user_role(username: str) -> str | None:
     with closing(get_connection()) as conn:
@@ -155,10 +174,10 @@ def add_user(username: str, hashed_password: str, user_role: str) -> None:
                 conn.execute(
                     """
                     INSERT INTO users
-                    (username, password_hash, role, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?)
+                    (username, password_hash, role, must_change_password, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
                     """,
-                    (username, hashed_password, user_role, now, now)
+                    (username, hashed_password, user_role, 1, now, now)
                 )
 
     except sqlite3.IntegrityError as error:
@@ -180,6 +199,42 @@ def delete_user(username: str) -> None:
             )
             if cursor.rowcount == 0:
                 raise ValueError("User not found or inactive.")
+
+# allows an ADMIN to reactivate a user
+def activate_user(username: str) -> None:
+    now = datetime.now(timezone.utc).isoformat()
+
+    with closing(get_connection()) as conn:
+        with conn:
+            cursor = conn.execute(
+                """
+                UPDATE users
+                SET is_active = 1,
+                    must_change_password = 1,
+                    updated_at = ?
+                WHERE username = ? AND is_active = 0
+                """,
+                (now, username)
+            )
+
+            if cursor.rowcount == 0:
+                raise ValueError("User not found or already active.")
+
+            # Invalidate any sessions from before deactivation
+            conn.execute(
+                """
+                UPDATE sessions
+                SET revoked_at = ?
+                WHERE user_id = (
+                    SELECT user_id
+                    FROM users
+                    WHERE username = ?
+                )
+                AND revoked_at IS NULL
+                """,
+                (now, username)
+            )
+
 
 # Allows an MANAGER to view all current users in the database
 def manager_get_users() -> list[dict]:

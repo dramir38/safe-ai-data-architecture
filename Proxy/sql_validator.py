@@ -27,7 +27,8 @@ class SQLValidator:
         # Later these can be moved into a config file.
 
         self.allowed_columns = {
-
+            # Adding the following table allowed masking demonstration in frontend.
+            #"customer": {"customer_id","first_name","last_name","email",},
             "film": {
                 "film_id",
                 "title",
@@ -85,6 +86,8 @@ class SQLValidator:
         }
 
         self.schema_columns = {
+            # Adding the following table allowed masking demonstration in frontend.
+            #"customer": {"customer_id", "first_name", "last_name", "email"},
             "actor": {
                 "actor_id", "first_name", "last_name", "last_update"
             },
