@@ -26,9 +26,9 @@ services:
       context: .
       dockerfile: replicator/Dockerfile
     environment:
-      MAIN_DB: postgres://postgres:secretpassword@db:5432/pagila?sslmode=prefer
-      REP_DB_full: postgres://replica_user:secretpassword@db_REPLICA_full:5432/Replica?sslmode=prefer
-      REP_DB_masked: postgres://replica_user:secretpassword@db_REPLICA_masked:5432/Replica?sslmode=prefer
+      MAIN_DB: postgres://postgres:${REPLICATOR_MAINDB_PASSWORD}@db:5432/pagila?sslmode=prefer
+      REP_DB_full: postgres://replica_user:${REPLICATOR_REPLICA_FULLDB_PASSWORD}@db_REPLICA_full:5432/Replica?sslmode=prefer
+      REP_DB_masked: postgres://replica_user:${REPLICATOR_REPLICA_MASKEDDB_PASSWORD}@db_REPLICA_masked:5432/Replica?sslmode=prefer
       MASK_SECRET: xx4fJ33po0bRQf94h24d100yL
     volumes:
       - ./replicator/rules.json:/app/rules.json:ro
@@ -48,7 +48,7 @@ services:
       dockerfile: db-provisioner/Dockerfile
     environment:
       REPLICA_ADMIN_USER: replica_user
-      REPLICA_ADMIN_PASSWORD: ${REPLICA_DB_PASSWORD:?Set REPLICA_DB_PASSWORD}
+      REPLICA_ADMIN_PASSWORD: ${REPLICATOR_MAINDB_PASSWORD:?Set REPLICA_DB_PASSWORD}
       MASKED_REPLICA_READONLY_PASSWORD: ${MASKED_REPLICA_READONLY_PASSWORD:?Set MASKED_REPLICA_READONLY_PASSWORD}
       FULL_REPLICA_READONLY_PASSWORD: ${FULL_REPLICA_READONLY_PASSWORD:?Set FULL_REPLICA_READONLY_PASSWORD}
     depends_on:
@@ -124,7 +124,7 @@ services:
       dockerfile: agent/Dockerfile
     environment:
       OLLAMA_HOST: http://ollama:11434
-      REPLICA_db: postgres://Replica_User:secretpassword@db:5432/Replica # this needs to be fixed if were routing requests this way
+      #REPLICA_db: postgres://Replica_User:${REPLICA_DB_PASSWORD}@db:5432/Replica -> this needs to be fixed if were routing requests this way
     depends_on:
       - ollama
     stdin_open: true
