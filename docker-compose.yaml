@@ -161,6 +161,18 @@ services:
       - main-net
 
 
+                                                  # ___ TEMPORARY WIRESHARK CONTAINER ___
+  wireshark:
+    image: lscr.io/linuxserver/wireshark:latest
+    container_name: wireshark
+    cap_add:
+      - NET_ADMIN
+    network_mode: host   # sees both bridges, i.e. all traffic on both networks
+    shm_size: "1gb"
+    volumes:
+      - ./config:/config
+
+
                                                   # ___ Volumes and Networks ___
 volumes:
   db-data:
@@ -171,4 +183,10 @@ volumes:
 
 networks:
   main-net:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-main-net
   db-isolated-net:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-db-isolated
