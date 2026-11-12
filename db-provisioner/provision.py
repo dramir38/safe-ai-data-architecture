@@ -97,7 +97,10 @@ def provision_replica(name, config):
 
 
 if __name__ == "__main__":
-    for replica_name, replica_config in REPLICAS.items():
-        provision_replica(replica_name, replica_config)
+    try:
+        for replica_name, replica_config in REPLICAS.items():
+            provision_replica(replica_name, replica_config)
+        print("All replica roles provisioned successfully.", flush=True)
 
-    print("All replica roles provisioned successfully.", flush=True)
+    except psycopg.OperationalError as exc:
+        print("something went wrong with database connection.", flush=True)
