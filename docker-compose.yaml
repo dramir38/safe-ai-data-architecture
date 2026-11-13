@@ -29,7 +29,7 @@ services:
       MAIN_DB: postgres://postgres:${REPLICATOR_MAINDB_PASSWORD}@db:5432/pagila?sslmode=prefer
       REP_DB_full: postgres://replica_user:${REPLICATOR_REPLICA_FULLDB_PASSWORD}@db_REPLICA_full:5432/Replica?sslmode=prefer
       REP_DB_masked: postgres://replica_user:${REPLICATOR_REPLICA_MASKEDDB_PASSWORD}@db_REPLICA_masked:5432/Replica?sslmode=prefer
-      MASK_SECRET: xx4fJ33po0bRQf94h24d100yL
+      MASK_SECRET: ${MASK_KEY}
     volumes:
       - ./replicator/rules.json:/app/rules.json:ro
     depends_on:
