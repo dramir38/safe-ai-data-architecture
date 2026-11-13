@@ -357,8 +357,12 @@ async function sendMessage(text) {
 
   try {
     try {
-      await ensureConversation();
-      await saveMessage('user', text);
+        await ensureConversation();
+
+        // Tell the backend which saved conversation to use.
+        payload.conversation_id = activeConversationId;
+
+        await saveMessage('user', text);
     } catch (error) {
       // Do not prevent normal AI queries if the optional history service fails.
       console.error('[Safe AI UI] Chat history initialization failed:', error);

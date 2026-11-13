@@ -20,8 +20,8 @@ from sessions import create_session, get_session, revoke_session, revoke_all_use
 from audit import log_event, get_audit_logs, count_audit_logs, get_audit_log_filter_options
 from sqlite_db import DB_PATH, initialize_database
 from conversations import (
-    create_conversation, list_conversations, get_conversation,
-    rename_conversation, delete_conversation, add_message
+    create_conversation, list_conversations, rename_conversation, delete_conversation, add_message,
+    get_conversation, get_query_context, save_query_context
 )
 
 
@@ -54,6 +54,7 @@ class ConversationTurn(BaseModel):
 # Define the information we expect from the frontend
 class QueryRequest(BaseModel):
     question: str
+    conversation_id: int | None = Field(default=None, ge=1)
     original_question: str | None = None
     clarification_question: str | None = None
     history: list[ConversationTurn] = Field(
@@ -477,6 +478,24 @@ def process_query(
     current_user: dict = Depends(get_current_user)
 ):
 
+
+    # Retrieve only conversations owned by the current user.
+    conversation = None
+
+    if request.conversation_id is not None:
+        conversation = get_conversation(
+            current_user["user_id"],
+            request.conversation_id
+        )
+
+        if conversation is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Conversation not found."
+            )
+
+    incoming_question = request.question
+
     # Step 1: Record the incoming question
     request_id = log_event(
         event_type="query_received",
@@ -527,6 +546,51 @@ def process_query(
             user_question=request.question
         )
 
+
+    # Build conversation history from the authenticated user's
+    # saved messages, not from frontend-supplied history.
+    agent_history = []
+
+    if conversation is not None:
+        messages = conversation["messages"]
+
+        # Omari's frontend saves the current user message
+        # before calling /api/query. Avoid sending it twice.
+        if (
+            messages
+            and messages[-1]["role"] == "user"
+            and messages[-1]["content"].strip() == incoming_question.strip()
+        ):
+            messages = messages[:-1]
+
+        # Include previous dialogue for conversational follow-ups.
+        for message in messages[-40:]:
+            if message["content"].strip():
+                agent_history.append({
+                    "role": message["role"],
+                    "content": message["content"][:6000]
+                })
+
+        # Include trusted SQL saved by our backend after execution.
+        contexts = get_query_context(
+            current_user["user_id"],
+            request.conversation_id
+        )
+
+        if contexts:
+            previous = contexts[-1]
+
+            agent_history.append({
+                "role": "assistant",
+                "content": (
+                    "Previous successfully executed database query "
+                    f"for: {previous['user_question']}"
+                ),
+                "status": "success",
+                "approved_sql": previous["approved_sql"]
+            })
+
+
     # Step 3: Process question using AI agent
     try:
         ai_result = timed_call(
@@ -534,10 +598,7 @@ def process_query(
             request_id,
             process_question,
             request.question,
-            history=[
-                turn.model_dump(exclude_none=True)
-                for turn in request.history
-            ]
+            history=agent_history
         )
 
     except RuntimeError:
@@ -719,6 +780,18 @@ def process_query(
             status_code=503,
             detail="AI explanation service unavailable."
         )
+
+
+    # Save SQL context only after the security proxy has
+    # approved and executed the query and explanation succeeded.
+    if conversation is not None:
+        save_query_context(
+            user_id=current_user["user_id"],
+            conversation_id=request.conversation_id,
+            user_question=request.question,
+            approved_sql=sql_request
+        )
+
 
     # Step 13: Return results to frontend
     return {

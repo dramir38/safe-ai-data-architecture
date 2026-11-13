@@ -276,9 +276,14 @@ def _try_deterministic_pagination(question: str, history: list[dict] | None) -> 
                     last_sql = sql_candidate
                     break
 
-    # Bulletproof fallback: if frontend didn't pass history SQL, default to continuing the longest films list
+    # Do not invent a previous query when history is missing.
     if not last_sql:
-        last_sql = "SELECT title, length FROM film ORDER BY length DESC, title ASC LIMIT 10 OFFSET 0"
+        return {
+            "status": "clarification_needed",
+            "sql": None,
+            "response": "I don't have a previous result set to continue. What would you like me to list?"
+        }
+
 
     last_sql = last_sql.strip().rstrip(";")
     limit_match = re.search(r"\bLIMIT\s+(\d+)", last_sql, re.IGNORECASE)

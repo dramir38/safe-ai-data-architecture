@@ -123,6 +123,23 @@ CREATE TABLE IF NOT EXISTS conversation_messages (
 CREATE INDEX IF NOT EXISTS idx_conversation_messages_order
 ON conversation_messages(conversation_id, message_id);
 
+-- SQL context recorded by the backend after successful execution.
+-- Frontend chat messages remain stored separately.
+CREATE TABLE IF NOT EXISTS conversation_query_context (
+    context_id INTEGER PRIMARY KEY,
+    conversation_id INTEGER NOT NULL,
+    user_question TEXT NOT NULL,
+    approved_sql TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+
+    FOREIGN KEY (conversation_id)
+        REFERENCES conversations(conversation_id)
+        ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_conversation_query_context
+ON conversation_query_context(conversation_id, context_id);
+
 CREATE TABLE IF NOT EXISTS api_rate_limits (
     user_id INTEGER NOT NULL,
     endpoint TEXT NOT NULL,

@@ -113,3 +113,49 @@ def add_message(user_id: int, conversation_id: int, role: str, content: str,
         return {"message_id": cur.lastrowid, "role": role, "content": content,
                 "ai_status": ai_status, "original_question": original_question,
                 "clarification_question": clarification_question, "created_at": now}
+
+
+def save_query_context(
+    user_id: int,
+    conversation_id: int,
+    user_question: str,
+    approved_sql: str
+):
+    """Save SQL associated with an authenticated user's conversation.
+
+    Only the backend should call this after successful validation
+    and database execution.
+    """
+    with closing(get_connection()) as conn, conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO conversation_query_context
+                (conversation_id, user_question, approved_sql, created_at)
+            SELECT conversation_id, ?, ?, ?
+            FROM conversations
+            WHERE conversation_id = ? AND user_id = ?
+            """,
+            (user_question, approved_sql, _now(),
+             conversation_id, user_id)
+        )
+
+        return cursor.lastrowid if cursor.rowcount == 1 else None
+
+
+def get_query_context(user_id: int, conversation_id: int):
+    """Retrieve trusted SQL history for a conversation owned by this user."""
+    with closing(get_connection()) as conn:
+        rows = conn.execute(
+            """
+            SELECT qc.context_id, qc.user_question,
+                   qc.approved_sql, qc.created_at
+            FROM conversation_query_context AS qc
+            JOIN conversations AS c
+                ON qc.conversation_id = c.conversation_id
+            WHERE c.conversation_id = ? AND c.user_id = ?
+            ORDER BY qc.context_id ASC
+            """,
+            (conversation_id, user_id)
+        ).fetchall()
+
+        return [dict(row) for row in rows]

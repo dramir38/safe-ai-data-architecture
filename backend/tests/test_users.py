@@ -8,8 +8,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import sqlite_db
 from sqlite_db import initialize_database
 from auth import hash_password, verify_password
-from users import add_user, verify_user, get_password_hash, get_user_role, change_user_role, get_users, change_password, delete_user
-
+from users import (
+    add_user,
+    verify_user,
+    get_password_hash,
+    get_user_role,
+    change_user_role,
+    admin_get_users,
+    change_password,
+    delete_user
+)
 
 with tempfile.TemporaryDirectory() as temp_dir:
 
@@ -50,7 +58,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
         print("PASS: User role updated successfully")
 
         # Test retrieving the user list
-        users = get_users()
+        users = admin_get_users()
 
         assert len(users) == 1
         assert users[0]["username"] == "testuser"
@@ -137,7 +145,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
         print("PASS: Disabled user cannot authenticate")
 
         # Verify account still exists but is inactive
-        users = get_users()
+        users = admin_get_users()
 
         test_user = next(
             user for user in users
