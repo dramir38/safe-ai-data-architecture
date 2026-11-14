@@ -72,7 +72,7 @@
       entry.generated_sql && `SQL: ${entry.generated_sql}`,
       entry.response_sent && `Response: ${entry.response_sent}`,
       entry.request_id && `Request ID: ${entry.request_id}`
-    ].filter(Boolean).join(' · ') || '—';
+    ].filter(Boolean).join('\n') || '—';
   }
   function render(entries, total) {
     const rows = $('logRows');
@@ -91,8 +91,7 @@
       putSpan(statusCell, entry.status || 'Info', `status ${statusClass(entry.status)}`);
       const fullDetails = details(entry);
       const detailCell = row.insertCell();
-      const detailSpan = putSpan(detailCell, fullDetails, 'details-text');
-      detailSpan.title = fullDetails;
+      putSpan(detailCell, fullDetails, 'details-text');
     }
     const start = total === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
     const end = total === 0 ? 0 : start + entries.length - 1;

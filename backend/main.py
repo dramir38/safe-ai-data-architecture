@@ -582,9 +582,10 @@ def process_query(
             request.conversation_id
         )
 
-        if contexts:
-            previous = contexts[-1]
-
+        # Include recent verified SQL queries in chronological order.
+        # This allows the agent to reference an earlier result set
+        # instead of only the most recently executed query.
+        for previous in contexts[-10:]:
             agent_history.append({
                 "role": "assistant",
                 "content": (
