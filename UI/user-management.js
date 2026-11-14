@@ -23,6 +23,7 @@
     role: '/api/change_user_role',
     deactivate: '/api/delete_user',
     activate: '/api/activate_user',
+    resetPassword: '/api/admin/reset_password',
     logout: '/api/logout',
     password: '/api/change_password'
   });
@@ -164,6 +165,7 @@
       const roleChoices = Object.entries(ROLE_LABELS).map(([key, label]) =>
         `<option value="${key}" ${key === u.role ? 'selected' : ''}>${label}</option>`
       ).join('');
+      const resetDisabled = pending || !authorized || !u.active || self;
       return `<tr>
         <td><div class="user-identity"><span class="user-avatar">${escapeHTML(initials(u.username))}</span>
           <span><strong>${escapeHTML(u.username)}${self ? ' <span class="self-label">(you)</span>' : ''}</strong>
@@ -172,9 +174,12 @@
           <select class="role-select" id="role-${escapeHTML(u.id)}" data-role-id="${escapeHTML(u.id)}" ${disabled ? 'disabled' : ''}>${roleChoices}</select></td>
         <td><span class="status-pill ${u.active ? 'active' : 'inactive'}">${u.active ? 'Active' : 'Inactive'}</span></td>
         <td>${escapeHTML(u.id)}</td>
-        <td><div class="row-actions"><button class="row-action ${u.active ? 'danger' : ''}" type="button"
-          data-toggle-id="${escapeHTML(u.id)}" ${pending || !authorized || self ? 'disabled' : ''}>
-          ${u.active ? 'Deactivate' : 'Reactivate'}</button></div></td>
+        <td><div class="row-actions">
+          <button class="row-action reset" type="button" data-reset-id="${escapeHTML(u.id)}" ${resetDisabled}>Reset password</button>
+          <button class="row-action ${u.active ? 'danger' : ''}" type="button"
+            data-toggle-id="${escapeHTML(u.id)}" ${pending || !authorized || self ? 'disabled' : ''}>
+            ${u.active ? 'Deactivate' : 'Reactivate'}</button>
+        </div></td>
       </tr>`;
     }).join('');
 
@@ -267,6 +272,25 @@
   });
 
   $('usersTableBody').addEventListener('click', async (event) => {
+    const resetButton = event.target.closest('[data-reset-id]');
+    if (resetButton && !pending) {
+      const user = users.find((x) => String(x.id) === resetButton.dataset.resetId);
+      if (!user || !user.active || user.username === currentAdmin?.username) return;
+      if (!window.confirm(`Force a password reset for ${user.username}? Their current sessions will be signed out.`)) return;
+      const result = await perform(() => api(ENDPOINTS.resetPassword, {
+        method: 'POST', body: { username: user.username }
+      }));
+      if (result?.temporary_password) {
+        $('passwordDialogTitle').textContent = 'Temporary password generated';
+        $('passwordDialogMessage').textContent = `A temporary password was generated for ${user.username}. They must choose a new password the next time they sign in. Save and share this password securely; it will not be shown again after closing this window.`;
+        $('createdUsername').textContent = user.username;
+        $('temporaryPassword').value = result.temporary_password;
+        passwordDialog.showModal();
+        toast(`${user.username}'s existing sessions were revoked.`);
+      }
+      return;
+    }
+
     const button = event.target.closest('[data-toggle-id]');
     if (!button || pending) return;
     const user = users.find((x) => String(x.id) === button.dataset.toggleId);
@@ -343,6 +367,8 @@
           ? (result.response.match(/First-time password is\s+(.+)$/s)?.[1] || '')
           : '');
       if (temporaryPassword) {
+        $('passwordDialogTitle').textContent = 'Save the temporary password';
+        $('passwordDialogMessage').textContent = `The account ${username} was created. Share this password securely. The user must replace it at first sign-in, and it will not appear here again after you close this window.`;
         $('createdUsername').textContent = username;
         $('temporaryPassword').value = temporaryPassword;
         passwordDialog.showModal();

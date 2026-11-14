@@ -110,8 +110,8 @@ document.querySelectorAll('#accountMenu > strong').forEach(node => node.textCont
 document.querySelectorAll('#accountMenu > span:not(.access-badge)').forEach(node => node.textContent = `${sessionContext.role} account`);
 
 // Persist conversations in the authenticated user's SQLite records.
-// These saved messages are display history; they are NOT yet sent to the AI
-// as conversational context (Patrick's follow-up handling is separate).
+// The backend also uses prior saved messages as trusted conversational context
+// when /api/query is called with this conversation_id.
 function showHistoryError(message = '') {
   if (!historyError) {
     if (message) console.warn('[Safe AI UI]', message);
@@ -222,11 +222,14 @@ function renderChatHistory(chats) {
 async function refreshChatHistory() {
   try {
     const data = await historyAPI('/api/conversations?limit=50');
+    if (!Array.isArray(data.conversations)) {
+      throw new Error('The conversation endpoint returned an invalid response.');
+    }
     renderChatHistory(data.conversations);
     showHistoryError();
   } catch (error) {
     console.error('[Safe AI UI] Could not load conversations:', error);
-    showHistoryError('Recent chats could not be loaded.');
+    showHistoryError(error.message || 'Recent chats could not be loaded.');
   }
 }
 
