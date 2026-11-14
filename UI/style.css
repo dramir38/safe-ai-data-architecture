@@ -643,3 +643,51 @@ body.dark-theme .password-form-actions button:not([type="submit"]) { background:
 .message.assistant .bubble {
     white-space: pre-line;
 }
+
+/* Saved conversation history in the chat sidebar */
+.recent-chats-section { min-height: 0; }
+.chat-history-list {
+  display: grid;
+  gap: 5px;
+  max-height: min(38vh, 360px);
+  overflow-y: auto;
+  padding-right: 3px;
+}
+.history-entry { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.history-entry .chat-item {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 10px 9px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.history-action {
+  flex: 0 0 29px;
+  width: 29px;
+  height: 31px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #aab5c8;
+  cursor: pointer;
+  font-size: 15px;
+}
+.history-action:hover { border-color: #465273; background: #202a3e; color: #fff; }
+.history-action:disabled, .history-entry .chat-item:disabled { opacity: .5; cursor: not-allowed; }
+.history-empty, .history-error {
+  margin: 4px 10px;
+  color: #8390a9;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.history-error { color: #d46c72; }
+.history-error[hidden] { display: none; }
+body.dark-theme .history-action { color: #aab5c8; }
+body.dark-theme .history-action:hover { border-color: #465273; background: #202a3e; color: #fff; }
+body.dark-theme .history-empty { color: #8997b2; }
+@media (max-width: 700px) {
+  .chat-history-list { max-height: 220px; }
+}
