@@ -80,9 +80,10 @@
   </dialog>
   <dialog class="user-dialog password-dialog" id="passwordDialog" aria-labelledby="passwordDialogTitle">
     <div class="password-content">
-      <span class="eyebrow">ACCOUNT CREATED</span>
-      <h2 id="passwordDialogTitle">Save the temporary password</h2>
-      <p>The account <strong id="createdUsername"></strong> was created. Share this password securely. It won't appear here again after you close this window.</p>
+      <span class="eyebrow">ACCOUNT SECURITY</span>
+      <h2 id="passwordDialogTitle">Temporary password generated</h2>
+      <p id="passwordDialogMessage">Save and share this temporary password securely. It will not be shown again after closing this window.</p>
+      <p>Account: <strong id="createdUsername"></strong></p>
       <label for="temporaryPassword">Temporary password</label>
       <div class="password-row"><input id="temporaryPassword" type="text" readonly spellcheck="false" autocomplete="off" /><button class="secondary-action" id="copyPasswordBtn" type="button">Copy</button></div>
       <div class="dialog-actions"><button class="primary-action" id="closePasswordBtn" type="button">Done</button></div>
