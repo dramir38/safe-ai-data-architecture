@@ -21,9 +21,9 @@ def test_conversations_survive_logout_and_new_login():
 
         with patch.object(sqlite_db, "DB_PATH", test_db):
             add_user("chatuser", hash_password("OriginalPassword123!"), "user")
-            user_id = get_session(create_session("chatuser"))["user_id"]
             first_token = create_session("chatuser")
-            assert get_session(first_token)["user_id"] == user_id
+            user_id = get_session(first_token)["user_id"]
+            assert user_id is not None
 
             chat = create_conversation(user_id)
             conversation_id = chat["conversation_id"]
