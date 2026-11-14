@@ -265,3 +265,34 @@ def admin_get_users() -> list[dict]:
         rows = cursor.fetchall()
 
         return [dict(row) for row in rows]
+
+def admin_reset_password(username: str, password_hash: str) -> int:
+    """Set a temporary password, require the user to replace it, and revoke sessions."""
+    now = datetime.now(timezone.utc).isoformat()
+    with closing(get_connection()) as conn:
+        with conn:
+            user = conn.execute(
+                "SELECT user_id FROM users WHERE username = ? AND is_active = 1",
+                (username,)
+            ).fetchone()
+            if user is None:
+                raise ValueError("User not found or inactive.")
+
+            user_id = user["user_id"]
+            conn.execute(
+                """
+                UPDATE users
+                SET password_hash = ?, must_change_password = 1, updated_at = ?
+                WHERE user_id = ? AND is_active = 1
+                """,
+                (password_hash, now, user_id)
+            )
+            conn.execute(
+                """
+                UPDATE sessions
+                SET revoked_at = ?
+                WHERE user_id = ? AND revoked_at IS NULL
+                """,
+                (now, user_id)
+            )
+    return user_id

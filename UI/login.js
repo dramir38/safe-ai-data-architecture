@@ -255,7 +255,7 @@ document.getElementById('passwordChangeSignOut')
     .addEventListener('click', async () => {
 
         try {
-            const response = await fetch('/api/logout', {
+            const response = await csrfFetch('/api/logout', {
                 method: 'POST',
                 credentials: 'same-origin'
             });

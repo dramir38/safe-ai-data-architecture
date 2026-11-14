@@ -12,7 +12,7 @@ from datetime import date
 
 from rate_limit import check_rate_limit
 from users import (generate_password, change_password, get_user_id, get_must_change_password,
-get_password_hash, delete_user, get_user_role, change_user_role, add_user, manager_get_users, admin_get_users, activate_user)
+get_password_hash, delete_user, get_user_role, change_user_role, add_user, manager_get_users, admin_get_users, activate_user, admin_reset_password)
 from auth import password_match, hash_password, verify_password
 from ai import explain_results, process_question, resolve_question
 from security import validate_and_execute_sql
@@ -99,6 +99,11 @@ class NewUserRequest(BaseModel):
 
 class DeleteUserRequest(BaseModel):
     username: str
+
+
+class AdminPasswordResetRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=80)
+
 
 # Measure the time spent in each processing stage
 def timed_call(stage, request_id, function, *args, **kwargs):
@@ -940,6 +945,45 @@ def admin_new_user(
     return {
         "status": "success",
         "response": f"User created successfully. First-time password is {password}"
+    }
+
+
+# ADMIN ONLY - Force a user's password to be reset at next sign-in.
+@app.post("/api/admin/reset_password", status_code=201, dependencies=[Depends(require_csrf)])
+def admin_reset_user_password(
+    request: AdminPasswordResetRequest,
+    admin: dict = Depends(require_admin)
+):
+    username = request.username.strip()
+    target_user_id = get_user_id(username)
+
+    if target_user_id is None:
+        raise HTTPException(status_code=404, detail="User not found or inactive.")
+
+    if target_user_id == admin["user_id"]:
+        raise HTTPException(
+            status_code=403,
+            detail="Use Change Password to update your own administrator password."
+        )
+
+    temporary_password = generate_password()
+    try:
+        admin_reset_password(username, hash_password(temporary_password))
+    except ValueError:
+        raise HTTPException(status_code=404, detail="User not found or inactive.")
+
+    log_event(
+        event_type="admin_password_reset",
+        status="success",
+        user_id=admin["user_id"],
+        reason=f"Administrator forced a password reset for user '{username}'."
+    )
+
+    return {
+        "status": "success",
+        "username": username,
+        "temporary_password": temporary_password,
+        "must_change_password": True
     }
 
 # ADMIN ONLY. Deactivates a users account.
