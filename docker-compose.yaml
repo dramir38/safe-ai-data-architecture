@@ -29,15 +29,15 @@ services:
       MAIN_DB: postgres://postgres:${REPLICATOR_MAINDB_PASSWORD}@db:5432/pagila?sslmode=prefer
       REP_DB_full: postgres://replica_user:${REPLICATOR_REPLICA_FULLDB_PASSWORD}@db_REPLICA_full:5432/Replica?sslmode=prefer
       REP_DB_masked: postgres://replica_user:${REPLICATOR_REPLICA_MASKEDDB_PASSWORD}@db_REPLICA_masked:5432/Replica?sslmode=prefer
-      MASK_SECRET: xx4fJ33po0bRQf94h24d100yL
+      MASK_SECRET: ${MASK_KEY}
     volumes:
       - ./replicator/rules.json:/app/rules.json:ro
     depends_on:
       - db
       - db_REPLICA_full
       - db_REPLICA_masked
-    ports:
-      - "8083:8083"
+    #ports:
+    #  - "8083:8083"
     networks:
       - main-net
       - db-isolated-net
@@ -80,12 +80,10 @@ services:
     environment:
       POSTGRES_DB: pagila
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: secretpassword
+      POSTGRES_PASSWORD: ${REPLICATOR_MAINDB_PASSWORD}
     volumes:
       - ./db/init:/docker-entrypoint-initdb.d
       - db-data:/var/lib/postgresql
-    ports:
-      - "5432:5432"
     networks:
       - db-isolated-net
 
@@ -94,12 +92,10 @@ services:
     environment:
       POSTGRES_DB: Replica
       POSTGRES_USER: replica_user
-      POSTGRES_PASSWORD: secretpassword
+      POSTGRES_PASSWORD: ${REPLICATOR_REPLICA_FULLDB_PASSWORD}
     volumes:
       - ./db_REPLICA_full/init:/docker-entrypoint-initdb.d
       - db-replica-full-data:/var/lib/postgresql
-    ports:
-      - "8001:5432"
     networks:
       - main-net
 
@@ -108,12 +104,10 @@ services:
     environment:
       POSTGRES_DB: Replica
       POSTGRES_USER: replica_user
-      POSTGRES_PASSWORD: secretpassword
+      POSTGRES_PASSWORD: ${REPLICATOR_REPLICA_MASKEDDB_PASSWORD}
     volumes:
       - ./db_REPLICA_masked/init:/docker-entrypoint-initdb.d
       - db-replica-masked-data:/var/lib/postgresql
-    ports:
-      - "8002:5432"
     networks:
       - main-net
 
@@ -124,7 +118,6 @@ services:
       dockerfile: agent/Dockerfile
     environment:
       OLLAMA_HOST: http://ollama:11434
-      #REPLICA_db: postgres://Replica_User:${REPLICA_DB_PASSWORD}@db:5432/Replica -> this needs to be fixed if were routing requests this way
     depends_on:
       - ollama
     stdin_open: true
