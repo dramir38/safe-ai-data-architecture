@@ -237,3 +237,6 @@ html, body { margin: 0; }
   outline: 2px solid #9984ff;
   outline-offset: 2px;
 }
+
+.row-action.reset { color: #7655d9; border-color: rgba(118,85,217,.35); }
+.row-action.reset:hover { background: rgba(118,85,217,.09); }

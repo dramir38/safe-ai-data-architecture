@@ -19,20 +19,12 @@
 
       <button class="new-chat" id="newChatBtn"><span>＋</span> New chat</button>
 
-      <div class="sidebar-section">
-          <p class="section-label">Recent chats</p>
-
-          <button class="chat-item active">
-              Customer sales summary
-          </button>
-
-          <button class="chat-item">
-              Inventory questions
-          </button>
-
-          <button class="chat-item">
-              Monthly revenue
-          </button>
+      <div class="sidebar-section recent-chats-section">
+        <p class="section-label">Recent chats</p>
+        <div class="chat-history-list" id="chatHistoryList" aria-live="polite">
+          <p class="history-empty">Loading saved chats…</p>
+        </div>
+        <p class="history-error" id="historyError" role="alert" hidden></p>
       </div>
 
       <!-- Administrator navigation -->

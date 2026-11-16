@@ -36,13 +36,25 @@ body{background:var(--bg);color:var(--text)}button,input,select{font:inherit}a{c
   background: var(--bg);
   box-shadow: 0 1px 0 var(--line);
 }
-.table-wrap td { padding: 10px 12px; overflow: hidden; }
-.table-wrap .col-time { width: 19%; }
-.table-wrap .col-user { width: 14%; }
-.table-wrap .col-event { width: 19%; }
-.table-wrap .col-status { width: 12%; }
-.table-wrap .col-details { width: 36%; }
-.table-wrap .details-text { display: block; max-width: 100%; }
+/* Keep rows inside the scrollable panel while showing complete audit details. */
+.table-wrap td { padding: 10px 12px; overflow: hidden; vertical-align: top; }
+.table-wrap .col-time { width: 17%; }
+.table-wrap .col-user { width: 12%; }
+.table-wrap .col-event { width: 18%; }
+.table-wrap .col-status { width: 10%; }
+.table-wrap .col-details { width: 43%; }
+.table-wrap td:last-child { overflow: visible; }
+.table-wrap .details-text {
+  display: block;
+  max-width: none;
+  white-space: pre-wrap;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.5;
+  color: var(--muted);
+  font-size: 11px;
+}
 .table-wrap .event-cell { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 0 12px; }
 .page-label { color: var(--muted); font-size: 12px; }
