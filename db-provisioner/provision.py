@@ -5,11 +5,11 @@ from psycopg import sql
 
 
 REPLICAS = {
-    "masked": {
+    "MASKED": {
         "host": "db_REPLICA_masked",
         "password_env": "MASKED_REPLICA_READONLY_PASSWORD",
     },
-    "full": {
+    "FULL": {
         "host": "db_REPLICA_full",
         "password_env": "FULL_REPLICA_READONLY_PASSWORD",
     },
@@ -25,9 +25,11 @@ def provision_replica(name, config):
         "port": 5432,
         "dbname": "Replica",
         "user": os.environ["REPLICA_ADMIN_USER"],
-        "password": os.environ["REPLICA_ADMIN_PASSWORD"],
+        "password": os.environ["REPLICATOR_REPLICA_"+str(name)+"DB_PASSWORD"],
         "connect_timeout": 5,
     }
+
+    MASKED_REPLICA_READONLY_PASSWORD
 
     for attempt in range(1, 11):
         try:

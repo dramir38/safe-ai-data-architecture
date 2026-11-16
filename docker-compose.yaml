@@ -27,7 +27,7 @@ services:
       context: .
       dockerfile: replicator/Dockerfile
     environment:
-      MAIN_DB: postgres://postgres:${REPLICATOR_MAINDB_PASSWORD}@db:5432/pagila?sslmode=prefer
+      MAIN_DB: postgres://replicator:${REPLICATOR_PASSWORD_MAIN_DB}@db:5432/pagila?sslmode=prefer
       REP_DB_full: postgres://replica_user:${REPLICATOR_REPLICA_FULLDB_PASSWORD}@db_REPLICA_full:5432/Replica?sslmode=prefer
       REP_DB_masked: postgres://replica_user:${REPLICATOR_REPLICA_MASKEDDB_PASSWORD}@db_REPLICA_masked:5432/Replica?sslmode=prefer
       MASK_SECRET: ${MASK_KEY}
@@ -44,35 +44,35 @@ services:
       - main-net
       - db-isolated-net
 
-  db-provisioner:
-    build:
-      context: .
-      dockerfile: db-provisioner/Dockerfile
-    environment:
-      REPLICA_ADMIN_USER: replica_user
-      REPLICA_ADMIN_PASSWORD: ${REPLICATOR_MAINDB_PASSWORD:?Set REPLICA_DB_PASSWORD}
-      MASKED_REPLICA_READONLY_PASSWORD: ${MASKED_REPLICA_READONLY_PASSWORD:?Set MASKED_REPLICA_READONLY_PASSWORD}
-      FULL_REPLICA_READONLY_PASSWORD: ${FULL_REPLICA_READONLY_PASSWORD:?Set FULL_REPLICA_READONLY_PASSWORD}
-    depends_on:
-      db_REPLICA_full:
-        condition: service_started
-      db_REPLICA_masked:
-        condition: service_started
-    networks:
-      - main-net
-    restart: "no"
+  #db-provisioner:
+  #  build:
+  #    context: .
+  #    dockerfile: db-provisioner/Dockerfile
+  #  environment:
+  #    REPLICA_ADMIN_USER: replica_user
+  #    REPLICA_ADMIN_PASSWORD: ${MAINDB_ADMIN_PASSWORD:?Set MAINDB_ADMIN_PASSWORD}
+  #    MASKED_REPLICA_READONLY_PASSWORD: ${MASKED_REPLICA_READONLY_PASSWORD:?Set MASKED_REPLICA_READONLY_PASSWORD}
+  #    FULL_REPLICA_READONLY_PASSWORD: ${FULL_REPLICA_READONLY_PASSWORD:?Set FULL_REPLICA_READONLY_PASSWORD}
+  #  depends_on:
+  #    db_REPLICA_full:
+  #      condition: service_started
+  #    db_REPLICA_masked:
+  #      condition: service_started
+  #  networks:
+  #    - main-net
+  #  restart: "no"
 
   proxy:
     build:
       context: .
       dockerfile: Proxy/Dockerfile
     environment:
-      USER_REPLICA_DATABASE_URL: postgresql://proxy_readonly:${MASKED_REPLICA_READONLY_PASSWORD:?Set MASKED_REPLICA_READONLY_PASSWORD}@db_REPLICA_masked:5432/Replica
-      FULL_REPLICA_DATABASE_URL: postgresql://proxy_readonly:${FULL_REPLICA_READONLY_PASSWORD:?Set FULL_REPLICA_READONLY_PASSWORD}@db_REPLICA_full:5432/Replica
+      USER_REPLICA_DATABASE_URL: postgresql://proxy_readonly:${PROXY_READONLY_PASSWORD_REPLICAMASKED_DB:?Set PROXY_READONLY_PASSWORD_REPLICAMASKED_DB}@db_REPLICA_masked:5432/Replica
+      FULL_REPLICA_DATABASE_URL: postgresql://proxy_readonly:${PROXY_READONLY_PASSWORD_REPLICAFULL_DB:?Set PROXY_READONLY_PASSWORD_REPLICAFULL_DB}@db_REPLICA_full:5432/Replica
       SECURITY_PROXY_API_KEY: ${SECURITY_PROXY_API_KEY:?Set SECURITY_PROXY_API_KEY}
-    depends_on:
-      db-provisioner:
-        condition: service_completed_successfully
+  #  depends_on:
+  #    db-provisioner:
+  #      condition: service_completed_successfully
     networks:
       - main-net
 
@@ -82,7 +82,8 @@ services:
     environment:
       POSTGRES_DB: pagila
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: ${REPLICATOR_MAINDB_PASSWORD}
+      POSTGRES_PASSWORD: ${MAINDB_ADMIN_PASSWORD}
+      REPLICATOR_PASSWORD_MAIN_DB: ${REPLICATOR_PASSWORD_MAIN_DB}
     volumes:
       - ./db/init:/docker-entrypoint-initdb.d
       - db-data:/var/lib/postgresql
@@ -95,6 +96,7 @@ services:
       POSTGRES_DB: Replica
       POSTGRES_USER: replica_user
       POSTGRES_PASSWORD: ${REPLICATOR_REPLICA_FULLDB_PASSWORD}
+      PROXY_READONLY_PASSWORD_REPLICAFULL_DB: ${PROXY_READONLY_PASSWORD_REPLICAFULL_DB}
     volumes:
       - ./db_REPLICA_full/init:/docker-entrypoint-initdb.d
       - db-replica-full-data:/var/lib/postgresql
@@ -107,6 +109,7 @@ services:
       POSTGRES_DB: Replica
       POSTGRES_USER: replica_user
       POSTGRES_PASSWORD: ${REPLICATOR_REPLICA_MASKEDDB_PASSWORD}
+      PROXY_READONLY_PASSWORD_REPLICAMASKED_DB: ${PROXY_READONLY_PASSWORD_REPLICAMASKED_DB}
     volumes:
       - ./db_REPLICA_masked/init:/docker-entrypoint-initdb.d
       - db-replica-masked-data:/var/lib/postgresql

@@ -1,0 +1,12 @@
+
+\getenv replicator_password REPLICATOR_PASSWORD_MAIN_DB
+CREATE ROLE replicator WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD :'replicator_password';
+
+-- Allow reads
+GRANT CONNECT ON DATABASE pagila TO replicator;
+GRANT USAGE ON SCHEMA public TO replicator;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO replicator;
+
+-- Also cover tables created later
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO replicator;
+
