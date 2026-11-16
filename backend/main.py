@@ -2,6 +2,8 @@
 import uvicorn
 import sqlite3
 import time
+import os
+import secrets
 
 from fastapi import FastAPI, HTTPException, Response, Cookie, Depends, Query, Header, Request
 from fastapi.staticfiles import StaticFiles
@@ -100,6 +102,15 @@ class NewUserRequest(BaseModel):
 class DeleteUserRequest(BaseModel):
     username: str
 
+# REPLICATOR ONLY REQUEST CLASS
+# Expected information from the replication job
+class ReplicationCompleteRequest(BaseModel):
+    event: str = Field(min_length=1, max_length=100)
+    completion: bool
+    datetime_completion: str = Field(min_length=1, max_length=30)
+    message: str | None = Field(defaut=None, max_length=500)
+
+
 # Measure the time spent in each processing stage
 def timed_call(stage, request_id, function, *args, **kwargs):
     start = time.perf_counter()
@@ -162,8 +173,6 @@ def get_current_user(
     return current_user
 
 # Require a valid CSRF token for protected requests
-
-# Require a valid CSRF token for protected requests
 def require_csrf(
     http_request: Request,
     session: str | None = Cookie(default=None),
@@ -194,6 +203,32 @@ def require_csrf(
         )
 
     return current_user
+
+# Pulls Replication Key from .env
+REPLICATION_API_KEY = os.environ.get("REPLICATION_API_KEY")
+# Enforces that the "posting agents" Key matches the one the backend has
+def require_replication_key(
+    replication_key: str | None = Header(
+        default=None,
+        alias="X-Replication-Key"
+    )
+):
+    if (
+        not REPLICATION_API_KEY
+        or not replication_key
+        or not secrets.compare_digest(replication_key.encode(), REPLICATION_API_KEY.encode())
+    ):
+        log_event(
+            event_type="replication_auth",
+            status="blocked",
+            user_id=None,
+            reason="Invalid or missing replication key."
+        )
+
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid replication credentials."
+        )
 
 # Limit AI queries to 5 requests per minute per user
 def require_query_rate_limit(
@@ -800,6 +835,35 @@ def process_query(
         "columns": result["columns"],
         "rows": result["rows"],
         "approved_sql": sql_request
+    }
+
+#Post Function for replicator logs - BROKEN RIGHT NOW
+@app.post("/api/replication_complete", status_code=201, dependencies=[Depends(require_replication_key)])
+def replication_complete(request: ReplicationCompleteRequest):
+
+    # Step 1: Build the log message
+    # reason string
+    reason = f"{request.event} at {request.datetime_completion}."
+
+    if request.message:
+        reason += f" {request.message}"
+
+    # status string
+    if request.completion:
+        status = "Successful Replication"
+    else:
+        status = "Failed Replication"
+
+    # Step 2: Record the replication event
+    log_event(
+        event_type="Replication",
+        status=status,
+        reason=reason,
+    )
+
+    return {
+        "status": "success",
+        "response": "Replication completion logged."
     }
 
 # Allow user to change their password

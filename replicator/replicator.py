@@ -1,4 +1,5 @@
-import os, tempfile, psycopg, schedule, time, traceback, datetime
+import os, tempfile, psycopg, schedule, time, traceback, httpx
+from datetime import datetime, timezone
 from psycopg import sql
 from sanitize import load_rules, validate_rules, make_line_masker, fetch_key_info, masking_plan
 #from backend.audit import log_event
@@ -109,6 +110,32 @@ def replicate(mode: str, db_destination: str, rules_path: str = "rules.json") ->
         print(f"  {table}: {rows} rows")
     return counts
 
+def report_replication(event: str, completion: bool, message: str | None = None) -> None:
+    payload = {
+        "event": event,
+        "datetime_completion": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "completion": completion,
+        "message": message,
+    }
+
+    try:
+        response = httpx.post(
+            "http://backend:8003/api/replication_complete",
+            json=payload,
+            headers={"X-Replication-Key": os.environ["REPLICATION_API_KEY"]},
+            timeout=10.0,
+        )
+        response.raise_for_status()
+        print("Replication logged:", response.json()["response"])
+
+    except httpx.HTTPStatusError as error:
+        # The API answered, but rejected the request (401, 422, etc.)
+        print(f"API rejected the log: {error.response.status_code} {error.response.text}")
+
+    except httpx.RequestError as error:
+        # The API couldn't be reached (down, wrong URL, timeout)
+        print(f"Could not reach the API: {error}")
+
 def replication_subroutine():
     try:
         # forces replication to happen to different databases.
@@ -120,31 +147,26 @@ def replication_subroutine():
         replicate("masked", "REP_DB_masked")
 
         # logging and terminal output of successful replication
-        print("\n----------FULL REPLICATION FINISHED----------", flush=True)
+        print("\n----------FULL REPLICATION FINISHED---------- :" + str(datetime.now(timezone.utc).isoformat(timespec="seconds")), flush=True)
         # logging is not working
-        """log_event(
-            event_type="Full Replication Completed",
-            status="success",
-            reason="replication time interval was reached, replication occurred",
-        )"""
+        report_replication("Full Replication Completed", True)
+
         return
 
-    except Exception:
+    except Exception():
         # logging and terminal output of failed replication
         print("An error occurred during replication", flush=True)
-        #logging is not working
-        """log_event(
-            event_type="Full Replication Failed",
-            status="error",
-            reason="replication time interval was reached, but an error occurred during replication",
-        )"""
+        # logging is not working
         traceback.print_exc()
+        report_replication("Full Replication Failed", False, "An error occurred during replication, see terminal traceback for details.")
 
 
 if __name__ == "__main__":
 
+    replication_counter: int = 1
+
     # Defines scheduled function to repeat every 1 minute. Change value for different replication intervals
-    schedule.every(1).minutes.do(replication_subroutine)
+    schedule.every().minute.at(":00").do(replication_subroutine)
 
     # runs initial replication
     replication_subroutine()

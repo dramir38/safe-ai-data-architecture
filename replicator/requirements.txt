@@ -1,2 +1,4 @@
 psycopg[binary]
 schedule
+httpx[cli]
+tzdata

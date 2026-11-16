@@ -11,6 +11,7 @@ services:
       AI_AGENT_URL: http://agent:8000
       SECURITY_PROXY_URL: http://proxy:8002
       SECURITY_PROXY_API_KEY: ${SECURITY_PROXY_API_KEY:?Set SECURITY_PROXY_API_KEY}
+      REPLICATION_API_KEY: ${REPLICATION_API_KEY}
     stdin_open: true
     tty: true
     ports:
@@ -30,6 +31,7 @@ services:
       REP_DB_full: postgres://replica_user:${REPLICATOR_REPLICA_FULLDB_PASSWORD}@db_REPLICA_full:5432/Replica?sslmode=prefer
       REP_DB_masked: postgres://replica_user:${REPLICATOR_REPLICA_MASKEDDB_PASSWORD}@db_REPLICA_masked:5432/Replica?sslmode=prefer
       MASK_SECRET: ${MASK_KEY}
+      REPLICATION_API_KEY: ${REPLICATION_API_KEY}
     volumes:
       - ./replicator/rules.json:/app/rules.json:ro
     depends_on:
