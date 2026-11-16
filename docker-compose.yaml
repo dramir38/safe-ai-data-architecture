@@ -42,7 +42,9 @@ services:
     #  - "8083:8083"
     networks:
       - main-net
-      - db-isolated-net
+      - db-isolated-net-1
+      - db-isolated-net-2
+      - db-isolated-net-3
 
   #db-provisioner:
   #  build:
@@ -75,7 +77,8 @@ services:
   #      condition: service_completed_successfully
     networks:
       - main-net
-
+      - db-isolated-net-2
+      - db-isolated-net-3
                                                   # ___ DATABASE STACK ___
   db: # Main PGVector (Postgres with special libraries) database service
     image: pgvector/pgvector:0.8.6-pg18
@@ -88,7 +91,7 @@ services:
       - ./db/init:/docker-entrypoint-initdb.d
       - db-data:/var/lib/postgresql
     networks:
-      - db-isolated-net
+      - db-isolated-net-1
 
   db_REPLICA_full: # Main PGVector (Postgres with special libraries) database service
     image: pgvector/pgvector:0.8.6-pg18
@@ -101,7 +104,7 @@ services:
       - ./db_REPLICA_full/init:/docker-entrypoint-initdb.d
       - db-replica-full-data:/var/lib/postgresql
     networks:
-      - main-net
+      - db-isolated-net-2
 
   db_REPLICA_masked: # Main PGVector (Postgres with special libraries) database service
     image: pgvector/pgvector:0.8.6-pg18
@@ -114,7 +117,7 @@ services:
       - ./db_REPLICA_masked/init:/docker-entrypoint-initdb.d
       - db-replica-masked-data:/var/lib/postgresql
     networks:
-      - main-net
+      - db-isolated-net-3
 
                                                   # ___ AI STACK ___
   agent: # Agent Python script service
@@ -169,4 +172,6 @@ volumes:
 
 networks:
   main-net:
-  db-isolated-net:
+  db-isolated-net-1:
+  db-isolated-net-2:
+  db-isolated-net-3:
