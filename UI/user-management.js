@@ -277,7 +277,8 @@
     if (resetButton && !pending) {
       const user = users.find((x) => String(x.id) === resetButton.dataset.resetId);
       if (!user || !user.active || user.username === currentAdmin?.username) return;
-      if (!window.confirm(`Force a password reset for ${user.username}? Their current sessions will be signed out.`)) return;
+      const actionLabel = user.locked ? 'unlock this account and require a password reset' : 'force a password reset';
+      if (!window.confirm(`Are you sure you want to ${actionLabel} for ${user.username}? Their current sessions will be signed out.`)) return;
       const result = await perform(() => api(ENDPOINTS.resetPassword, {
         method: 'POST', body: { username: user.username }
       }));
@@ -287,7 +288,7 @@
         $('createdUsername').textContent = user.username;
         $('temporaryPassword').value = result.temporary_password;
         passwordDialog.showModal();
-        toast(`${user.username}'s existing sessions were revoked.`);
+        toast(user.locked ? `${user.username}'s account was unlocked and a password reset is required.` : `${user.username}'s existing sessions were revoked.`);
       }
       return;
     }
