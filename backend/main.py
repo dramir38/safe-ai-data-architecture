@@ -67,7 +67,7 @@ class ConversationTurn(BaseModel):
 # Accept frontend-supplied history for compatibility with earlier implementations.
 # The backend retrieves saved conversation history and approved SQL from SQLite instead.
 class QueryRequest(BaseModel):
-    question: str
+    question: str = Field(min_length=1, max_length=5000)
     conversation_id: int | None = Field(default=None, ge=1)
     original_question: str | None = None
     clarification_question: str | None = None
@@ -552,6 +552,12 @@ def process_query(
     current_user: dict = Depends(get_current_user)
 ):
 
+    # Reject questions containing only whitespace.
+    if not request.question.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="Question cannot be blank."
+        )
 
     # Retrieve only conversations owned by the current user.
     conversation = None
@@ -1265,6 +1271,23 @@ def admin_change_user_role(
             "status": "success",
             "response": "User already has the requested role."
         }
+
+    # Prevent administrators from removing their own administrative privileges.
+    if (
+            get_user_id(request.username) == admin["user_id"]
+            and request.role != "admin"
+    ):
+        log_event(
+            event_type="role_change",
+            status="blocked",
+            user_id=admin["user_id"],
+            reason="Administrator attempted to remove their own administrative privileges."
+        )
+
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot change your own administrator role."
+        )
 
     # Step 5: Update the user's role in persistent storage.
     change_user_role(request.username, request.role)
