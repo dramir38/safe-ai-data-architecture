@@ -173,10 +173,10 @@
           <small>Application account</small></span></div></td>
         <td><label class="sr-only" for="role-${escapeHTML(u.id)}">Role for ${escapeHTML(u.username)}</label>
           <select class="role-select" id="role-${escapeHTML(u.id)}" data-role-id="${escapeHTML(u.id)}" ${disabled ? 'disabled' : ''}>${roleChoices}</select></td>
-        <td><span class="status-pill ${u.active ? 'active' : 'inactive'}">${u.active ? 'Active' : 'Inactive'}</span></td>
+        <td><span class="status-pill ${!u.active ? 'inactive' : u.locked ? 'locked' : 'active'}">${!u.active ? 'Inactive' : u.locked ? 'Locked' : 'Active'}</span></td>
         <td>${escapeHTML(u.id)}</td>
         <td><div class="row-actions">
-          <button class="row-action reset" type="button" data-reset-id="${escapeHTML(u.id)}" ${resetDisabled}>Reset password</button>
+          <button class="row-action reset" type="button" data-reset-id="${escapeHTML(u.id)}" ${resetDisabled}>${u.locked ? 'Unlock + reset' : 'Reset password'}</button>
           <button class="row-action ${u.active ? 'danger' : ''}" type="button"
             data-toggle-id="${escapeHTML(u.id)}" ${pending || !authorized || self ? 'disabled' : ''}>
             ${u.active ? 'Deactivate' : 'Reactivate'}</button>
