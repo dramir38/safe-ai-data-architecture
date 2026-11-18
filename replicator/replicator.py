@@ -153,12 +153,17 @@ def replication_subroutine():
 
         return
 
-    except Exception():
-        # logging and terminal output of failed replication
-        print("An error occurred during replication", flush=True)
-        # logging is not working
+    except Exception as error:
+        # Log the replication failure
+        print(f"An error occurred during replication: {error}", flush=True)
         traceback.print_exc()
-        report_replication("Full Replication Failed", False, "An error occurred during replication, see terminal traceback for details.")
+
+        # Report the failure to the API
+        report_replication(
+            "Replication Failed",
+            False,
+            "An error occurred during replication, see terminal traceback for details."
+        )
 
 
 if __name__ == "__main__":
