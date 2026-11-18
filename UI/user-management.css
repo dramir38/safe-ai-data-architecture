@@ -240,3 +240,6 @@ html, body { margin: 0; }
 
 .row-action.reset { color: #7655d9; border-color: rgba(118,85,217,.35); }
 .row-action.reset:hover { background: rgba(118,85,217,.09); }
+
+.status-pill.locked{color:#b45309;background:rgba(245,158,11,.14)}
+.dashboard-shell.dark .status-pill.locked{color:#ffd28a;background:#493516}

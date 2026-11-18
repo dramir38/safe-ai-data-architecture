@@ -6,6 +6,84 @@ from datetime import datetime, timezone
 from contextlib import closing
 from sqlite_db import get_connection
 
+# Five consecutive failed logins lock an account for fifteen minutes.
+LOGIN_LOCKOUT_THRESHOLD = 5
+LOGIN_LOCKOUT_MINUTES = 15
+
+
+def get_login_lockout(username: str) -> dict | None:
+    """Return active lockout details, clearing an expired lockout when necessary."""
+    now = datetime.now(timezone.utc)
+    with closing(get_connection()) as conn:
+        row = conn.execute(
+            """SELECT failed_login_attempts, locked_until FROM users
+               WHERE username = ? AND is_active = 1""",
+            (username,)
+        ).fetchone()
+        if row is None:
+            return None
+        locked_until = row["locked_until"]
+        if locked_until:
+            expiry = datetime.fromisoformat(locked_until)
+            if expiry > now:
+                return {"locked": True, "failed_attempts": row["failed_login_attempts"],
+                        "locked_until": locked_until}
+            with conn:
+                conn.execute(
+                    """UPDATE users SET failed_login_attempts = 0,
+                       locked_until = NULL WHERE username = ?""",
+                    (username,)
+                )
+            return {"locked": False, "failed_attempts": 0, "locked_until": None}
+        return {"locked": False, "failed_attempts": row["failed_login_attempts"],
+                "locked_until": None}
+
+
+def record_failed_login(username: str) -> dict | None:
+    """Atomically record a failed login and lock the account at the threshold."""
+    now = datetime.now(timezone.utc)
+    with closing(get_connection()) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(
+            """SELECT failed_login_attempts, locked_until FROM users
+               WHERE username = ? AND is_active = 1""",
+            (username,)
+        ).fetchone()
+        if row is None:
+            conn.commit()
+            return None
+        if row["locked_until"]:
+            expiry = datetime.fromisoformat(row["locked_until"])
+            if expiry > now:
+                conn.commit()
+                return {"locked": True, "failed_attempts": row["failed_login_attempts"],
+                        "locked_until": row["locked_until"]}
+        attempts = row["failed_login_attempts"] + 1
+        locked_until = None
+        if attempts >= LOGIN_LOCKOUT_THRESHOLD:
+            from datetime import timedelta
+            locked_until = (now + timedelta(minutes=LOGIN_LOCKOUT_MINUTES)).isoformat()
+            attempts = LOGIN_LOCKOUT_THRESHOLD
+        conn.execute(
+            """UPDATE users SET failed_login_attempts = ?, locked_until = ?
+               WHERE username = ? AND is_active = 1""",
+            (attempts, locked_until, username)
+        )
+        conn.commit()
+        return {"locked": locked_until is not None, "failed_attempts": attempts,
+                "locked_until": locked_until}
+
+
+def reset_login_attempts(username: str) -> None:
+    """Clear failed attempts after successful authentication."""
+    with closing(get_connection()) as conn:
+        with conn:
+            conn.execute(
+                """UPDATE users SET failed_login_attempts = 0, locked_until = NULL
+                   WHERE username = ? AND is_active = 1""",
+                (username,)
+            )
+
 # generates a random first time password
 def generate_password() -> str:
     alphabet = string.ascii_letters + string.digits + string.punctuation
@@ -256,7 +334,8 @@ def admin_get_users() -> list[dict]:
     with closing(get_connection()) as conn:
         cursor = conn.execute(
             """
-            SELECT user_id, username, role, is_active
+            SELECT user_id, username, role, is_active,
+                   failed_login_attempts, locked_until
             FROM users
             ORDER BY username
             """
@@ -282,7 +361,8 @@ def admin_reset_password(username: str, password_hash: str) -> int:
             conn.execute(
                 """
                 UPDATE users
-                SET password_hash = ?, must_change_password = 1, updated_at = ?
+                SET password_hash = ?, must_change_password = 1,
+                    failed_login_attempts = 0, locked_until = NULL, updated_at = ?
                 WHERE user_id = ? AND is_active = 1
                 """,
                 (password_hash, now, user_id)

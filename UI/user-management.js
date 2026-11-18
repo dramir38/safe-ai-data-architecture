@@ -138,7 +138,8 @@
       id: row.user_id,
       username: row.username,
       role: row.role,
-      active: row.is_active === 1 || row.is_active === true || row.is_active === '1'
+      active: row.is_active === 1 || row.is_active === true || row.is_active === '1',
+      locked: Boolean(row.locked_until) && new Date(row.locked_until).getTime() > Date.now()
     };
   }
 
@@ -156,7 +157,7 @@
     const filtered = users.filter((u) =>
       (!query || u.username.toLowerCase().includes(query) || String(u.id).includes(query)) &&
       (role === 'all' || role === u.role) &&
-      (status === 'all' || (status === 'active' ? u.active : !u.active))
+      (status === 'all' || (status === 'active' ? u.active && !u.locked : status === 'locked' ? u.active && u.locked : !u.active))
     );
 
     $('usersTableBody').innerHTML = filtered.map((u) => {
@@ -172,10 +173,10 @@
           <small>Application account</small></span></div></td>
         <td><label class="sr-only" for="role-${escapeHTML(u.id)}">Role for ${escapeHTML(u.username)}</label>
           <select class="role-select" id="role-${escapeHTML(u.id)}" data-role-id="${escapeHTML(u.id)}" ${disabled ? 'disabled' : ''}>${roleChoices}</select></td>
-        <td><span class="status-pill ${u.active ? 'active' : 'inactive'}">${u.active ? 'Active' : 'Inactive'}</span></td>
+        <td><span class="status-pill ${!u.active ? 'inactive' : u.locked ? 'locked' : 'active'}">${!u.active ? 'Inactive' : u.locked ? 'Locked' : 'Active'}</span></td>
         <td>${escapeHTML(u.id)}</td>
         <td><div class="row-actions">
-          <button class="row-action reset" type="button" data-reset-id="${escapeHTML(u.id)}" ${resetDisabled}>Reset password</button>
+          <button class="row-action reset" type="button" data-reset-id="${escapeHTML(u.id)}" ${resetDisabled}>${u.locked ? 'Unlock + reset' : 'Reset password'}</button>
           <button class="row-action ${u.active ? 'danger' : ''}" type="button"
             data-toggle-id="${escapeHTML(u.id)}" ${pending || !authorized || self ? 'disabled' : ''}>
             ${u.active ? 'Deactivate' : 'Reactivate'}</button>
@@ -276,7 +277,8 @@
     if (resetButton && !pending) {
       const user = users.find((x) => String(x.id) === resetButton.dataset.resetId);
       if (!user || !user.active || user.username === currentAdmin?.username) return;
-      if (!window.confirm(`Force a password reset for ${user.username}? Their current sessions will be signed out.`)) return;
+      const actionLabel = user.locked ? 'unlock this account and require a password reset' : 'force a password reset';
+      if (!window.confirm(`Are you sure you want to ${actionLabel} for ${user.username}? Their current sessions will be signed out.`)) return;
       const result = await perform(() => api(ENDPOINTS.resetPassword, {
         method: 'POST', body: { username: user.username }
       }));
@@ -286,7 +288,7 @@
         $('createdUsername').textContent = user.username;
         $('temporaryPassword').value = result.temporary_password;
         passwordDialog.showModal();
-        toast(`${user.username}'s existing sessions were revoked.`);
+        toast(user.locked ? `${user.username}'s account was unlocked and a password reset is required.` : `${user.username}'s existing sessions were revoked.`);
       }
       return;
     }

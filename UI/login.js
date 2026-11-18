@@ -75,6 +75,14 @@ loginForm.addEventListener('submit', async (event) => {
         return;
     }
 
+    if (response.status === 423) {
+        const lockout = await response.json().catch(() => ({}));
+        errorMessage.textContent = lockout.detail ||
+            'This account is locked after too many failed login attempts. Contact an administrator to unlock it and reset your password.';
+        errorMessage.hidden = false;
+        return;
+    }
+
     if (!response.ok) {
         console.error('Login request failed:', response.status);
 
