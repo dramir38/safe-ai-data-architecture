@@ -69,6 +69,19 @@ def initialize_database(db_path=None) -> None:
                 CHECK (must_change_password IN (0, 1))
             """)
 
+        # Add persistent login lockout fields to existing databases.
+        user_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(users)")
+        }
+        if "failed_login_attempts" not in user_columns:
+            conn.execute("""
+                ALTER TABLE users
+                ADD COLUMN failed_login_attempts INTEGER NOT NULL DEFAULT 0
+                CHECK (failed_login_attempts >= 0)
+            """)
+        if "locked_until" not in user_columns:
+            conn.execute("ALTER TABLE users ADD COLUMN locked_until TEXT")
+
         # Commit changes
         conn.commit()
 
