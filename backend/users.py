@@ -1,3 +1,8 @@
+# User account management and database operations.
+# Handles account creation, password updates, role assignments,
+# account deactivation, reactivation, and user retrieval.
+# Authentication and authorization are enforced by the backend endpoints.
+
 import secrets
 import string
 import sqlite3
@@ -6,19 +11,29 @@ from datetime import datetime, timezone
 from contextlib import closing
 from sqlite_db import get_connection
 
-# generates a random first time password
+
+# Generate a random temporary password for account creation or password reset.
 def generate_password() -> str:
+
+    # Include uppercase and lowercase letters, numbers, and special characters
+    # in the available character pool.
     alphabet = string.ascii_letters + string.digits + string.punctuation
 
+    # Use a cryptographically secure random generator to create
+    # a 12-character password.
     return "".join(
         secrets.choice(alphabet)
         for _ in range(12)
     )
 
-# allows a user to change their password
+
+# Update the stored password hash for an active user account.
 def change_password(username: str, password_hash: str) -> None:
     with closing(get_connection()) as conn:
         with conn:
+
+            # Store the new password hash and clear the mandatory
+            # password change requirement.
             cursor = conn.execute(
                 """
                 UPDATE users
@@ -34,10 +49,12 @@ def change_password(username: str, password_hash: str) -> None:
                 )
             )
 
+            # Reject password updates for nonexistent or inactive accounts.
             if cursor.rowcount == 0:
                 raise ValueError("User not found or inactive.")
 
-# checks if a username is in the database
+
+# Check whether a username belongs to an existing, active account.
 def verify_user(username: str) -> bool:
     with closing(get_connection()) as conn:
         cursor = conn.execute(
@@ -50,6 +67,9 @@ def verify_user(username: str) -> bool:
 
         return cursor.fetchone() is not None
 
+
+# Retrieve the unique user ID associated with an active username.
+# Return None if the account does not exist or is inactive.
 def get_user_id(username: str) -> int | None:
     with closing(get_connection()) as conn:
         row = conn.execute(
@@ -63,6 +83,8 @@ def get_user_id(username: str) -> int | None:
 
         return row["user_id"] if row else None
 
+
+# Retrieve an active user's username using their unique user ID.
 def get_user(user_id: int) -> str | None:
     with closing(get_connection()) as conn:
         cursor = conn.execute(
@@ -80,7 +102,9 @@ def get_user(user_id: int) -> str | None:
 
         return row["username"]
 
-# Retrieves the stored password hash for an active user
+
+# Retrieve the stored password hash for an active user.
+# Password verification is performed separately by the authentication module.
 def get_password_hash(username: str) -> str | None:
     with closing(get_connection()) as conn:
         cursor = conn.execute(
@@ -90,13 +114,17 @@ def get_password_hash(username: str) -> str | None:
             """,
             (username,)
         )
+
         row = cursor.fetchone()
+
         if row is None:
             return None
 
         return row["password_hash"]
 
-# Check whether a user must change their password
+
+# Determine whether an active user must change their password
+# before accessing protected application functions.
 def get_must_change_password(username: str) -> bool:
     with closing(get_connection()) as conn:
         row = conn.execute(
@@ -111,9 +139,12 @@ def get_must_change_password(username: str) -> bool:
         if row is None:
             raise ValueError("User not found or inactive.")
 
+        # Convert the SQLite integer flag into a Python boolean.
         return bool(row["must_change_password"])
 
-# retrieves user's role from the db
+
+# Retrieve the currently assigned role of an active user.
+# The backend uses this information when enforcing role-based access.
 def get_user_role(username: str) -> str | None:
     with closing(get_connection()) as conn:
         cursor = conn.execute(
@@ -123,20 +154,26 @@ def get_user_role(username: str) -> str | None:
             """,
             (username,)
         )
+
         row = cursor.fetchone()
+
         if row is None:
             return None
 
         return row["role"]
 
-# Allows an ADMIN to change user roles
+
+# Update the assigned role of an active user account.
 def change_user_role(username: str, new_role: str) -> None:
-    # Validate requested role
+
+    # Restrict role assignments to supported application roles.
     if new_role not in ("user", "manager", "admin"):
         raise ValueError("Invalid user role.")
 
     with closing(get_connection()) as conn:
         with conn:
+
+            # Update the assigned role and account modification timestamp.
             cursor = conn.execute(
                 """
                 UPDATE users
@@ -153,24 +190,31 @@ def change_user_role(username: str, new_role: str) -> None:
             if cursor.rowcount == 0:
                 raise ValueError("User not found or inactive.")
 
-# Allows an ADMIN to add a new user to the db
+
+# Create a new user account with a previously hashed temporary password.
 def add_user(username: str, hashed_password: str, user_role: str) -> None:
-    # Validate username
+
+    # Remove leading and trailing whitespace from the username.
     username = username.strip()
 
+    # Prevent empty usernames.
     if not username:
         raise ValueError("Username cannot be empty.")
 
-    # Validate assigned role
+    # Validate the assigned role before creating the account.
     if user_role not in ("user", "manager", "admin"):
         raise ValueError("Invalid user role.")
 
-    # Generate timestamps
+    # Generate UTC timestamps for account creation and modification.
     now = datetime.now(timezone.utc).isoformat()
 
     try:
         with closing(get_connection()) as conn:
             with conn:
+
+                # Create the account and require the user to replace
+                # their temporary password before accessing the application.
+                # The account is active by default, as defined in schema.sql.
                 conn.execute(
                     """
                     INSERT INTO users
@@ -180,15 +224,22 @@ def add_user(username: str, hashed_password: str, user_role: str) -> None:
                     (username, hashed_password, user_role, 1, now, now)
                 )
 
+    # Convert duplicate username errors into a consistent application error.
+    # Other database constraint violations are passed to the caller.
     except sqlite3.IntegrityError as error:
         if "users.username" in str(error):
             raise ValueError("User already exists.") from error
         raise
 
-# allows an ADMIN to delete a user
+
+# Deactivate an existing user account without deleting its database record.
 def delete_user(username: str) -> None:
     with closing(get_connection()) as conn:
         with conn:
+
+            # Disable the account while preserving its associated data,
+            # including conversation history and audit records.
+            # Session validation rejects requests from inactive accounts.
             cursor = conn.execute(
                 """
                 UPDATE users
@@ -197,15 +248,20 @@ def delete_user(username: str) -> None:
                 """,
                 (datetime.now(timezone.utc).isoformat(), username,)
             )
+
             if cursor.rowcount == 0:
                 raise ValueError("User not found or inactive.")
 
-# allows an ADMIN to reactivate a user
+
+# Reactivate a previously deactivated user account.
 def activate_user(username: str) -> None:
     now = datetime.now(timezone.utc).isoformat()
 
     with closing(get_connection()) as conn:
         with conn:
+
+            # Restore account access and require a password change
+            # before the user can resume normal application access.
             cursor = conn.execute(
                 """
                 UPDATE users
@@ -220,7 +276,9 @@ def activate_user(username: str) -> None:
             if cursor.rowcount == 0:
                 raise ValueError("User not found or already active.")
 
-            # Invalidate any sessions from before deactivation
+            # Revoke existing sessions so tokens issued before deactivation
+            # cannot be reused after the account is reactivated.
+            # Both operations are committed within the same transaction.
             conn.execute(
                 """
                 UPDATE sessions
@@ -236,9 +294,12 @@ def activate_user(username: str) -> None:
             )
 
 
-# Allows an MANAGER to view all current users in the database
+# Retrieve active user accounts for the manager interface.
 def manager_get_users() -> list[dict]:
     with closing(get_connection()) as conn:
+
+        # Return only the account information required by the interface.
+        # Exclude inactive accounts and stored password hashes.
         cursor = conn.execute(
             """
             SELECT user_id, username, role
@@ -251,9 +312,14 @@ def manager_get_users() -> list[dict]:
 
         return [dict(row) for row in rows]
 
-# Allows an ADMIN to view all current and deleted users in the database
+
+# Retrieve active and inactive user accounts for the administrator interface.
 def admin_get_users() -> list[dict]:
     with closing(get_connection()) as conn:
+
+        # Include account status so administrators can identify
+        # accounts that can be deactivated or reactivated.
+        # Stored password hashes are excluded from the results.
         cursor = conn.execute(
             """
             SELECT user_id, username, role, is_active
@@ -266,19 +332,30 @@ def admin_get_users() -> list[dict]:
 
         return [dict(row) for row in rows]
 
+
+# Replace an active user's password with a temporary password hash,
+# require a password change, and invalidate existing sessions.
 def admin_reset_password(username: str, password_hash: str) -> int:
     """Set a temporary password, require the user to replace it, and revoke sessions."""
+
     now = datetime.now(timezone.utc).isoformat()
+
     with closing(get_connection()) as conn:
         with conn:
+
+            # Identify the active account associated with the reset request.
             user = conn.execute(
                 "SELECT user_id FROM users WHERE username = ? AND is_active = 1",
                 (username,)
             ).fetchone()
+
             if user is None:
                 raise ValueError("User not found or inactive.")
 
             user_id = user["user_id"]
+
+            # Replace the stored password hash and require the user
+            # to change their temporary password at the next login.
             conn.execute(
                 """
                 UPDATE users
@@ -287,6 +364,10 @@ def admin_reset_password(username: str, password_hash: str) -> int:
                 """,
                 (password_hash, now, user_id)
             )
+
+            # Revoke all non-revoked sessions associated with the account.
+            # The password update and session revocation are committed
+            # within the same transaction.
             conn.execute(
                 """
                 UPDATE sessions
@@ -295,4 +376,6 @@ def admin_reset_password(username: str, password_hash: str) -> int:
                 """,
                 (now, user_id)
             )
+
+    # Return the ID of the account whose password was reset.
     return user_id

@@ -1,4 +1,6 @@
-# API endpoints, request validation, orchestration, responses
+# Centralized FastAPI backend for the secure AI reporting system.
+# Handles request validation, authentication, authorization, service
+# orchestration, conversation management, audit logging, and API responses.
 import uvicorn
 import sqlite3
 import time
@@ -27,13 +29,16 @@ from conversations import (
 )
 
 
+# Initialize the SQLite database and clean up expired sessions at startup.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
     print("Lifespan startup executed", flush=True)
 
+    # Ensure the application database and required tables exist.
     initialize_database()
 
+    # Remove expired sessions if the database file is available.
     if DB_PATH.is_file():
         print("SQLite found. Running session cleanup.", flush=True)
         cleanup_expired_sessions()
@@ -44,16 +49,23 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+# Request models
+# Pydantic validates incoming request bodies before endpoint logic runs.
+
+# Request model for an access token (not currently used by an endpoint below).
 class TokenRequest(BaseModel):
     access_token: str
 
+# Describe a conversation turn accepted by the query request model.
 class ConversationTurn(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=6000)
     status: str | None = None
     approved_sql: str | None = Field(default=None, max_length=10000)
 
-# Define the information we expect from the frontend
+# Validate incoming questions, optional conversation IDs, and clarification context.
+# Accept frontend-supplied history for compatibility with earlier implementations.
+# The backend retrieves saved conversation history and approved SQL from SQLite instead.
 class QueryRequest(BaseModel):
     question: str
     conversation_id: int | None = Field(default=None, ge=1)
@@ -64,22 +76,23 @@ class QueryRequest(BaseModel):
         max_length=200
     )
 
-# Expected login information from the frontend
+# Accept the credentials required for login.
 class LoginRequest(BaseModel):
     username: str
     password: str
 
-# Expected information to change self password from the frontend
+# Accept the current password, new password, and password confirmation.
 class ChangePasswordRequest(BaseModel):
     old_password: str
     new_password: str
     confirm_password: str
 
-# Chat history requests are user-scoped and never expose another user's chats.
+# Validate the requested conversation title. Ownership is enforced by the endpoint and persistence layer.
 class RenameConversationRequest(BaseModel):
     title: str = Field(min_length=1, max_length=100)
 
 
+# Validate saved chat messages and optional AI response metadata.
 class ConversationMessageRequest(BaseModel):
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=30000)
@@ -88,33 +101,36 @@ class ConversationMessageRequest(BaseModel):
     clarification_question: str | None = Field(default=None, max_length=5000)
 
 
-# ADMIN ONLY CONTROLS
-# Expected information to change role from the frontend
+# Administrative request models
+# Accept a target username and requested account role.
 class ChangeRoleRequest(BaseModel):
     username: str
     role: str
 
-# Expected information for a new user from the frontend
+# Accept account creation details, defaulting to the standard user role.
 class NewUserRequest(BaseModel):
     username: str
     role: str = "user"
 
+# Identify the account to deactivate or reactivate.
 class DeleteUserRequest(BaseModel):
     username: str
 
+# Identify the account whose password an administrator wants to reset.
 class AdminPasswordResetRequest(BaseModel):
     username: str = Field(min_length=1, max_length=80)
 
-# REPLICATOR ONLY REQUEST CLASS
-# Expected information from the replication job
+# Replication service request model
+# Accept completion metadata reported by the replication job.
 class ReplicationCompleteRequest(BaseModel):
     event: str = Field(min_length=1, max_length=100)
     completion: bool
     datetime_completion: str = Field(min_length=1, max_length=30)
-    message: str | None = Field(defaut=None, max_length=500)
+    message: str | None = Field(default=None, max_length=500)
 
 
-# Measure the time spent in each processing stage
+# Measure service-call duration and correlate timing output with the audit request ID.
+# The finally block records elapsed time even when the service call fails.
 def timed_call(stage, request_id, function, *args, **kwargs):
     start = time.perf_counter()
 
@@ -129,6 +145,8 @@ def timed_call(stage, request_id, function, *args, **kwargs):
             flush=True
         )
 
+# Resolve the session cookie to an authenticated user and retrieve current account permissions.
+# This dependency also permits users who must change their password before application access.
 def get_authenticated_user(session: str | None = Cookie(default=None)) -> dict:
 
     if session is None:
@@ -137,6 +155,7 @@ def get_authenticated_user(session: str | None = Cookie(default=None)) -> dict:
             detail="Authentication required."
         )
 
+    # Resolve the supplied cookie against server-side session storage.
     current_user = get_session(session)
 
     if current_user is None:
@@ -145,6 +164,7 @@ def get_authenticated_user(session: str | None = Cookie(default=None)) -> dict:
             detail="Invalid or expired session."
         )
 
+    # Read the current role rather than relying on a role cached by the client.
     role = get_user_role(current_user["username"])
 
     if role is None:
@@ -162,7 +182,7 @@ def get_authenticated_user(session: str | None = Cookie(default=None)) -> dict:
         )
     }
 
-# Require completed password setup before application access
+# Require an authenticated user who has completed any mandatory password change.
 def get_current_user(
     current_user: dict = Depends(get_authenticated_user)
 ) -> dict:
@@ -175,7 +195,7 @@ def get_current_user(
 
     return current_user
 
-# Require a valid CSRF token for protected requests
+# Validate the session-bound CSRF token supplied in the X-CSRF-Token header.
 def require_csrf(
     http_request: Request,
     session: str | None = Cookie(default=None),
@@ -207,15 +227,17 @@ def require_csrf(
 
     return current_user
 
-# Pulls Replication Key from .env
+# Load the replication service credential from the process environment.
 REPLICATION_API_KEY = os.environ.get("REPLICATION_API_KEY")
-# Enforces that the "posting agents" Key matches the one the backend has
+# Authenticate replication service requests independently of browser user sessions.
+# Reject requests when the configured key is missing or does not match.
 def require_replication_key(
     replication_key: str | None = Header(
         default=None,
         alias="X-Replication-Key"
     )
 ):
+    # Use a timing-resistant comparison for the supplied service credential.
     if (
         not REPLICATION_API_KEY
         or not replication_key
@@ -233,7 +255,7 @@ def require_replication_key(
             detail="Invalid replication credentials."
         )
 
-# Limit AI queries to 5 requests per minute per user
+# Limit AI queries to five requests per minute per authenticated user.
 def require_query_rate_limit(
     current_user: dict = Depends(get_current_user)
 ):
@@ -246,13 +268,14 @@ def require_query_rate_limit(
             window_seconds=60
         )
 
+    # Fail closed when the rate limiter cannot verify the request.
     except sqlite3.Error:
         raise HTTPException(
             status_code=503,
             detail="Rate limiting service unavailable."
         )
 
-    # Reject requests that exceed the limit
+    # Reject requests that exceed the limit and tell the client when to retry.
     if retry_after > 0:
 
         log_event(
@@ -272,7 +295,7 @@ def require_query_rate_limit(
 
     return current_user
 
-
+# Restrict administrative endpoints to users with the admin role.
 def require_admin(current_user: dict = Depends(get_current_user)) -> dict:
     if current_user["role"] != "admin":
         raise HTTPException(
@@ -282,6 +305,7 @@ def require_admin(current_user: dict = Depends(get_current_user)) -> dict:
 
     return current_user
 
+# Allow access to users with either the manager or admin role.
 def require_manager(current_user: dict = Depends(get_current_user)) -> dict:
     if current_user["role"] not in ("manager", "admin"):
         raise HTTPException(
@@ -290,11 +314,12 @@ def require_manager(current_user: dict = Depends(get_current_user)) -> dict:
         )
     return current_user
 
-# Check that the backend is running
+# Provide a basic liveness check for the backend process.
 @app.get("/api/health")
 def health():
     return {"status": "running"}
 
+# Return account information and password-change status for the authenticated session.
 @app.get("/api/me")
 def me(current_user: dict = Depends(get_authenticated_user)):
     return {
@@ -303,14 +328,13 @@ def me(current_user: dict = Depends(get_authenticated_user)):
         "must_change_password": current_user["must_change_password"]
     }
 
-# Provide a CSRF token for an authenticated session
+# Issue a session-bound CSRF token for subsequent protected requests.
 @app.get("/api/csrf-token")
 def get_csrf_token(
-    response: Response,
-    session: str | None = Cookie(default=None),
-    current_user: dict = Depends(get_authenticated_user)
+        response: Response,
+        session: str | None = Cookie(default=None),
+        current_user: dict = Depends(get_authenticated_user)
 ):
-
     # Step 1: Generate a token tied to the current session
     csrf_token = generate_csrf_token(session) if session else None
 
@@ -328,16 +352,15 @@ def get_csrf_token(
         "csrf_token": csrf_token
     }
 
-# Trusted origins for local development
+# Allow only the local frontend origins to submit login requests.
 ALLOWED_LOGIN_ORIGINS = {
     "http://localhost:8003",
     "http://127.0.0.1:8003"
 }
 
-# Receive login credentials from frontend
+# Authenticate an active account and issue a browser session cookie.
 @app.post("/api/login", status_code=201)
-def login(request: LoginRequest,response: Response,http_request: Request):
-
+def login(request: LoginRequest, response: Response, http_request: Request):
     # Reject login attempts from untrusted origins
     origin = http_request.headers.get("origin")
 
@@ -366,7 +389,6 @@ def login(request: LoginRequest,response: Response,http_request: Request):
 
     # Step 3: Verify credentials
     if not password_hash or not verify_password(request.password, password_hash):
-
         log_event(
             event_type="login",
             status="failed",
@@ -393,7 +415,9 @@ def login(request: LoginRequest,response: Response,http_request: Request):
         reason="User authenticated successfully."
     )
 
-    # Step 7: Set session cookie
+    # Step 7: Set the session cookie. HttpOnly prevents JavaScript access,
+    # and SameSite=Lax limits cross-site cookie transmission.
+    # Secure is disabled for local HTTP development; enable it for HTTPS deployment.
     response.set_cookie(
         key="session",
         value=token,
@@ -410,6 +434,7 @@ def login(request: LoginRequest,response: Response,http_request: Request):
         "must_change_password": get_must_change_password(request.username)
     }
 
+# Revoke the authenticated session on the server and remove its browser cookie.
 @app.post("/api/logout", status_code=201, dependencies=[Depends(require_csrf)])
 def logout(response: Response, session: str | None = Cookie(default=None)):
 
@@ -443,6 +468,7 @@ def logout(response: Response, session: str | None = Cookie(default=None)):
 
 
 # Saved conversation endpoints (all require authentication).
+# Return the authenticated user's recent conversations, subject to the requested limit.
 @app.get("/api/conversations")
 def api_list_conversations(
     limit: int = Query(default=50, ge=1, le=100),
@@ -451,28 +477,33 @@ def api_list_conversations(
     return {"conversations": list_conversations(current_user["user_id"], limit)}
 
 
+# Create a new conversation owned by the authenticated user.
 @app.post("/api/conversations", status_code=201, dependencies=[Depends(require_csrf)])
 def api_create_conversation(current_user: dict = Depends(get_current_user)):
     return create_conversation(current_user["user_id"])
 
 
+# Retrieve a conversation and its messages only if it belongs to the authenticated user.
 @app.get("/api/conversations/{conversation_id}")
 def api_get_conversation(
     conversation_id: int,
     current_user: dict = Depends(get_current_user),
 ):
+    # Return the same 404 for missing conversations and those owned by another user.
     result = get_conversation(current_user["user_id"], conversation_id)
     if result is None:
         raise HTTPException(status_code=404, detail="Conversation not found.")
     return result
 
 
+# Normalize and update the title of a conversation owned by the authenticated user.
 @app.patch("/api/conversations/{conversation_id}", status_code=201, dependencies=[Depends(require_csrf)])
 def api_rename_conversation(
     conversation_id: int,
     request: RenameConversationRequest,
     current_user: dict = Depends(get_current_user),
 ):
+    # Collapse whitespace and reject titles that contain no visible text.
     title = ' '.join(request.title.split())
     if not title:
         raise HTTPException(status_code=422, detail="Conversation title cannot be blank.")
@@ -481,6 +512,7 @@ def api_rename_conversation(
     return {"status": "success", "title": title}
 
 
+# Delete a conversation only if it belongs to the authenticated user.
 @app.delete("/api/conversations/{conversation_id}", status_code=201, dependencies=[Depends(require_csrf)])
 def api_delete_conversation(
     conversation_id: int,
@@ -491,12 +523,14 @@ def api_delete_conversation(
     return {"status": "success"}
 
 
+# Store a chat message and optional AI metadata in a user-owned conversation.
 @app.post("/api/conversations/{conversation_id}/messages", status_code=201, dependencies=[Depends(require_csrf)])
 def api_add_conversation_message(
     conversation_id: int,
     request: ConversationMessageRequest,
     current_user: dict = Depends(get_current_user),
 ):
+    # The request model checks length; this also rejects whitespace-only messages.
     if not request.content.strip():
         raise HTTPException(status_code=422, detail="Message cannot be blank.")
     result = add_message(
@@ -509,7 +543,9 @@ def api_add_conversation_message(
     return result
 
 
-# Receive a question from frontend
+# Coordinate the reporting workflow from user question to AI-generated SQL,
+# security validation, database execution, and explanation of the approved results.
+# Correlate processing events through a shared audit request ID.
 @app.post("/api/query", status_code=201, dependencies=[Depends(require_csrf), Depends(require_query_rate_limit)])
 def process_query(
     request: QueryRequest,
@@ -532,6 +568,7 @@ def process_query(
                 detail="Conversation not found."
             )
 
+    # Preserve the incoming text before any clarification rewrites the question.
     incoming_question = request.question
 
     # Step 1: Record the incoming question
@@ -545,6 +582,7 @@ def process_query(
     # Step 2: Resolve clarification if this is a follow-up
     if request.original_question or request.clarification_question:
 
+        # Both parts of the previous clarification are needed to reconstruct the question.
         if not (
             request.original_question
             and request.clarification_question
@@ -592,8 +630,8 @@ def process_query(
     if conversation is not None:
         messages = conversation["messages"]
 
-        # Omari's frontend saves the current user message
-        # before calling /api/query. Avoid sending it twice.
+        # The frontend saves the current user message before calling /api/query.
+        # Remove a matching final user message to avoid sending it twice.
         if (
             messages
             and messages[-1]["role"] == "user"
@@ -601,7 +639,7 @@ def process_query(
         ):
             messages = messages[:-1]
 
-        # Include previous dialogue for conversational follow-ups.
+        # Include up to 40 recent messages, limiting each to 6,000 characters.
         for message in messages[-40:]:
             if message["content"].strip():
                 agent_history.append({
@@ -609,13 +647,14 @@ def process_query(
                     "content": message["content"][:6000]
                 })
 
-        # Include trusted SQL saved by our backend after execution.
+        # Retrieve SQL context stored separately by the backend after successful execution.
+        # Do not rely on approved_sql values supplied by the frontend.
         contexts = get_query_context(
             current_user["user_id"],
             request.conversation_id
         )
 
-        # Include recent verified SQL queries in chronological order.
+        # Include up to 10 recent successful SQL queries in chronological order.
         # This allows the agent to reference an earlier result set
         # instead of only the most recently executed query.
         for previous in contexts[-10:]:
@@ -630,7 +669,8 @@ def process_query(
             })
 
 
-    # Step 3: Process question using AI agent
+    # Step 3: Ask the AI agent for candidate SQL or a clarification.
+    # AI-generated SQL is not considered authorized at this stage.
     try:
         ai_result = timed_call(
             "AI SQL generation",
@@ -663,7 +703,7 @@ def process_query(
 
     ai_status = ai_result.get("status")
 
-    # Step 5: Handle clarification requests
+    # Step 5: Return a clarification without contacting the security proxy or database.
     if ai_status == "clarification_needed":
 
         clarification = ai_result.get("response")
@@ -691,7 +731,7 @@ def process_query(
             "rows": []
         }
 
-    # Step 6: Handle failed SQL generation
+    # Step 6: Return a generation failure without attempting database execution.
     if ai_status == "generation_failed":
 
         reason = ai_result.get("response") or "SQL generation failed."
@@ -711,7 +751,8 @@ def process_query(
             "rows": []
         }
 
-    # Step 7: Verify SQL generation succeeded
+    # Step 7: Verify the AI response contains a nonempty SQL string.
+    # This checks the response format, not the safety of the SQL itself.
     sql_request = ai_result.get("sql")
 
     if (
@@ -742,7 +783,8 @@ def process_query(
         generated_sql=sql_request
     )
 
-    # Step 9: Send SQL to security proxy
+    # Step 9: Send candidate SQL and the server-derived user role to the security proxy.
+    # The AI agent does not execute its generated SQL directly.
     try:
         result = timed_call(
             "Security proxy + database",
@@ -766,9 +808,9 @@ def process_query(
             detail="Security service unavailable."
         )
 
-    # Step 10: Handle blocked SQL
+        # Step 10: Require explicit approval from the security proxy.
+        # Log the block reason for administrators and return a generic denial to the user.
     if result.get("allowed") is not True:
-
         log_event(
             event_type="security_validation",
             status="blocked",
@@ -783,7 +825,7 @@ def process_query(
             "response": "Your request was not permitted."
         }
 
-    # Step 11: Record approved SQL
+        # Step 11: Record approved SQL
     log_event(
         event_type="security_validation",
         status="allowed",
@@ -794,7 +836,7 @@ def process_query(
         row_count=result.get("row_count")
     )
 
-    # Step 12: Ask AI to explain approved results
+    # Step 12: Pass the approved result columns and rows to the AI explanation service.
     try:
         explanation = timed_call(
             "AI result explanation",
@@ -820,9 +862,8 @@ def process_query(
             detail="AI explanation service unavailable."
         )
 
-
-    # Save SQL context only after the security proxy has
-    # approved and executed the query and explanation succeeded.
+    # Save SQL context only after proxy approval, database execution, and explanation.
+    # Future queries still require security validation even when they reference saved SQL.
     if conversation is not None:
         save_query_context(
             user_id=current_user["user_id"],
@@ -830,7 +871,6 @@ def process_query(
             user_question=request.question,
             approved_sql=sql_request
         )
-
 
     # Step 13: Return results to frontend
     return {
@@ -841,18 +881,17 @@ def process_query(
         "approved_sql": sql_request
     }
 
-#Post Function for replicator logs - BROKEN RIGHT NOW
+# Record completion events reported by the authenticated replication service.
+# TODO: Verify and repair this endpoint; it was marked broken in the original source.
 @app.post("/api/replication_complete", status_code=201, dependencies=[Depends(require_replication_key)])
 def replication_complete(request: ReplicationCompleteRequest):
-
-    # Step 1: Build the log message
-    # reason string
+    # Step 1: Build an audit reason from the replication event and completion time.
     reason = f"{request.event} at {request.datetime_completion}."
 
     if request.message:
         reason += f" {request.message}"
 
-    # status string
+    # Translate the reported completion flag into an audit status.
     if request.completion:
         status = "Successful Replication"
     else:
@@ -870,7 +909,7 @@ def replication_complete(request: ReplicationCompleteRequest):
         "response": "Replication completion logged."
     }
 
-# Allow user to change their password
+# Verify the current password, store a new password hash, and invalidate existing sessions.
 @app.post("/api/change_password", status_code=201, dependencies=[Depends(require_csrf)])
 def user_change_password(
     request: ChangePasswordRequest,
@@ -936,11 +975,12 @@ def user_change_password(
             detail="New password must be different from your current password."
         )
 
-    # Step 4: Hash and store the new password
+    # Step 4: Hash and store the new password; never store the plaintext password.
     new_hash = hash_password(request.new_password)
     change_password(username, new_hash)
 
-    # Revoke all outstanding sessions, including the current browser session.
+    # Revoke all outstanding sessions, including the current browser session,
+    # so old session tokens cannot be used after the password change.
     revoke_all_user_sessions(user_id)
     response.delete_cookie(key="session", path="/")
 
@@ -960,7 +1000,7 @@ def user_change_password(
 
 # ADMIN ONLY CONTROLS
 
-# ADMIN ONLY - Add user to database
+# Create a user account and return its generated temporary password to the administrator.
 @app.post("/api/add_user", status_code=201, dependencies=[Depends(require_csrf)])
 def admin_new_user(
     request: NewUserRequest,
@@ -1004,31 +1044,35 @@ def admin_new_user(
         reason=f"Created user '{request.username}' with role '{request.role}'."
     )
 
-    # Step 5: Return temporary password
+    # Step 5: Return the temporary password to the requesting administrator.
+    # The audit event above intentionally excludes the password.
     return {
         "status": "success",
         "response": f"User created successfully. First-time password is {password}"
     }
 
 
-# ADMIN ONLY - Force a user's password to be reset at next sign-in.
+# Replace a target user's password with a temporary password for use at the next sign-in.
 @app.post("/api/admin/reset_password", status_code=201, dependencies=[Depends(require_csrf)])
 def admin_reset_user_password(
     request: AdminPasswordResetRequest,
     admin: dict = Depends(require_admin)
 ):
+    # Normalize the target username before looking up the account.
     username = request.username.strip()
     target_user_id = get_user_id(username)
 
     if target_user_id is None:
         raise HTTPException(status_code=404, detail="User not found or inactive.")
 
+    # Administrators must use the normal change-password workflow for their own account.
     if target_user_id == admin["user_id"]:
         raise HTTPException(
             status_code=403,
             detail="Use Change Password to update your own administrator password."
         )
 
+    # Generate a new temporary password and pass only its hash to the user module.
     temporary_password = generate_password()
     try:
         admin_reset_password(username, hash_password(temporary_password))
@@ -1049,7 +1093,7 @@ def admin_reset_user_password(
         "must_change_password": True
     }
 
-# ADMIN ONLY. Deactivates a users account.
+# Deactivate an active account without allowing administrators to deactivate themselves.
 @app.post("/api/delete_user", status_code=201, dependencies=[Depends(require_csrf)])
 def admin_delete_user(
     request: DeleteUserRequest,
@@ -1103,7 +1147,7 @@ def admin_delete_user(
         "response": f"User '{request.username}' deactivated successfully."
     }
 
-# Reactivates an old account
+# Reactivate an existing inactive account.
 @app.post("/api/activate_user", status_code=201, dependencies=[Depends(require_csrf)])
 def admin_activate_user(
     request: DeleteUserRequest,
@@ -1122,7 +1166,7 @@ def admin_activate_user(
     )
     return {"status": "success", "response": "User reactivated successfully."}
 
-# ADMIN ONLY. Retrieve all current and deleted users
+# Retrieve the administrator's account listing, including inactive accounts.
 @app.get("/api/get_users_for_admin")
 def get_users_for_admin(
         admin: dict = Depends(require_admin)
@@ -1130,7 +1174,7 @@ def get_users_for_admin(
     current_users = admin_get_users()
     return current_users
 
-# ADMIN ONLY - Retrieve application audit logs
+# Retrieve filtered audit events, pagination metadata, and available filter options.
 @app.get('/api/logs')
 def view_logs(
     limit: int = Query(default=50, ge=1, le=100),
@@ -1142,9 +1186,11 @@ def view_logs(
     end_date: date | None = None,
     admin: dict = Depends(require_admin),
 ):
+    # Reject reversed date ranges before building the audit filters.
     if start_date and end_date and start_date > end_date:
         raise HTTPException(status_code=422, detail='From date must not be after To date.')
 
+    # Convert validated dates to the ISO strings used by the audit persistence layer.
     from_day = start_date.isoformat() if start_date else None
     to_day = end_date.isoformat() if end_date else None
     filters = {
@@ -1154,6 +1200,7 @@ def view_logs(
         'start_date': from_day,
         'end_date': to_day,
     }
+    # Apply identical filters to the total count and the current page of records.
     total = count_audit_logs(**filters)
     logs = get_audit_logs(limit=limit, offset=(page - 1) * limit, **filters)
 
@@ -1167,7 +1214,7 @@ def view_logs(
         'filters': get_audit_log_filter_options(),
     }
 
-# ADMIN ONLY - Change user role
+# Validate and update a target user's role and record the outcome in the audit log.
 @app.post("/api/change_user_role", status_code=201, dependencies=[Depends(require_csrf)])
 def admin_change_user_role(
     request: ChangeRoleRequest,
@@ -1219,7 +1266,7 @@ def admin_change_user_role(
             "response": "User already has the requested role."
         }
 
-    # Step 5: Update the user's role
+    # Step 5: Update the user's role in persistent storage.
     change_user_role(request.username, request.role)
 
     # Step 6: Record the successful role change
@@ -1242,7 +1289,7 @@ def admin_change_user_role(
 
 # ADMIN AND MANAGER CONTROLS
 
-# ADMIN and MANAGERS ONLY.Retrieve all current users
+# Retrieve the active-user listing for managers and administrators.
 @app.get("/api/get_users_for_manager")
 def get_users_for_manager(
     manager: dict = Depends(require_manager)
@@ -1254,8 +1301,8 @@ def get_users_for_manager(
 
 
 
-# TEMPORARY: Serve UI through FastAPI.
-# Keep this LAST so it does not intercept /api routes.
+# Serve the frontend through FastAPI for the local deployment.
+# Mount the root path after all API routes so it does not intercept them.
 app.mount(
     "/",
     StaticFiles(directory="./UI", html=True),

@@ -11,7 +11,6 @@ def _now():
 def _conversation(row):
     return dict(row) if row is not None else None
 
-
 def create_conversation(user_id: int):
     now = _now()
     with closing(get_connection()) as conn, conn:

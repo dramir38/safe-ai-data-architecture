@@ -6,6 +6,9 @@ from contextlib import closing
 from sqlite_db import get_connection
 
 
+# Record application and security events in the audit log.
+# Events associated with the same request share a request ID,
+# allowing administrators to trace activity across the system.
 def log_event(
     event_type: str,
     status: str,
@@ -20,29 +23,35 @@ def log_event(
     response_sent: bool | None = None
 ) -> str:
 
-    # Generate a request ID if one wasn't supplied
+    # Generate a unique request ID if one was not supplied.
     if request_id is None:
         request_id = str(uuid.uuid4())
 
-    # Generate event timestamp
+    # Store timestamps in UTC for consistent event tracking.
     timestamp = datetime.now(timezone.utc).isoformat()
 
-    # Convert referenced tables into JSON
+    # Serialize referenced tables into JSON for SQLite storage.
     tables_json = (
         json.dumps(tables_referenced)
         if tables_referenced is not None
         else None
     )
 
-    # Convert response status into SQLite-compatible integer
+    # Convert the boolean response status into a SQLite-compatible
+    # integer while preserving NULL when no status is provided.
     response_value = (
         int(response_sent)
         if response_sent is not None
         else None
     )
 
+    # Automatically close the database connection after use.
     with closing(get_connection()) as conn:
+
+        # Commit the transaction on success or roll it back on failure.
         with conn:
+
+            # Use a parameterized query to safely insert audit data.
             conn.execute(
                 """
                 INSERT INTO audit_logs
@@ -71,8 +80,13 @@ def log_event(
                 )
             )
 
+    # Return the request ID for use in subsequent related events.
     return request_id
 
+
+# Build the SQL WHERE clause used to filter audit records.
+# Keeping this logic in a shared function ensures that log retrieval
+# and record counts use the same filtering criteria.
 def _audit_where(
     request_id: str | None = None,
     username: str | None = None,
@@ -80,16 +94,20 @@ def _audit_where(
     start_date: str | None = None,
     end_date: str | None = None,
 ) -> tuple[str, list]:
+
+    # Store SQL conditions separately from their parameter values.
     clauses = []
     params = []
 
+    # Filter events associated with a specific request.
     if request_id:
         clauses.append('a.request_id = ?')
         params.append(request_id)
 
     if username:
         # Names of deleted accounts are unavailable after the LEFT JOIN.
-        # These are displayed as "User #<id>" in the frontend.
+        # Display these accounts as "User #<id>" and events without an
+        # associated user as "System".
         clauses.append('''
             COALESCE(u.username,
                 CASE WHEN a.user_id IS NULL THEN 'System'
@@ -101,8 +119,8 @@ def _audit_where(
         clauses.append('a.event_type = ?')
         params.append(event_type)
 
-    # SQLite date() interprets timestamp offsets and compares calendar days in UTC.
-    # Both endpoints are inclusive. This accepts the ISO timestamps in audit_logs.
+    # Filter records by calendar date in UTC.
+    # Both the starting and ending dates are inclusive.
     if start_date:
         clauses.append('date(a.timestamp) >= ?')
         params.append(start_date)
@@ -110,9 +128,14 @@ def _audit_where(
         clauses.append('date(a.timestamp) <= ?')
         params.append(end_date)
 
+    # Combine active filters using AND and return their parameter values.
+    # Return an empty WHERE clause when no filters are provided.
     return ('WHERE ' + ' AND '.join(clauses) if clauses else ''), params
 
 
+# Retrieve audit records for display in the administrative logging interface.
+# Supports filtering and pagination to limit the number of records
+# returned in a single request.
 def get_audit_logs(
     limit: int = 50,
     request_id: str | None = None,
@@ -123,13 +146,22 @@ def get_audit_logs(
     start_date: str | None = None,
     end_date: str | None = None,
 ) -> list[dict]:
+
+    # Validate pagination parameters before querying the database.
     if not 1 <= limit <= 100:
         raise ValueError('Limit must be between 1 and 100.')
     if offset < 0:
         raise ValueError('Offset must not be negative.')
 
+    # Build the WHERE clause using the supplied filters.
     where, params = _audit_where(request_id, username, event_type, start_date, end_date)
+
     with closing(get_connection()) as conn:
+
+        # Retrieve the most recently inserted records first.
+        # The LEFT JOIN preserves audit records even when an associated
+        # user account no longer exists.
+        # Filter values remain parameterized to prevent SQL injection.
         rows = conn.execute(
             f'''
             SELECT a.*, u.username
@@ -141,9 +173,13 @@ def get_audit_logs(
             ''',
             (*params, limit, offset),
         ).fetchall()
+
+    # Convert SQLite rows into dictionaries for API responses.
     return [dict(row) for row in rows]
 
 
+# Count all audit records matching the supplied filters.
+# The frontend uses this count to support pagination.
 def count_audit_logs(
     request_id: str | None = None,
     username: str | None = None,
@@ -151,8 +187,13 @@ def count_audit_logs(
     start_date: str | None = None,
     end_date: str | None = None,
 ) -> int:
+
+    # Apply the same filtering logic used when retrieving audit records.
     where, params = _audit_where(request_id, username, event_type, start_date, end_date)
+
     with closing(get_connection()) as conn:
+
+        # Count matching records without retrieving their contents.
         row = conn.execute(
             f'''
             SELECT COUNT(*)
@@ -162,12 +203,18 @@ def count_audit_logs(
             ''',
             params,
         ).fetchone()
+
     return int(row[0])
 
 
+# Retrieve available usernames and event types for the audit log filters.
 def get_audit_log_filter_options() -> dict:
-    # Use the entire audit history, not only the current 50 records.
+
+    # Use the entire audit history rather than only the current page.
     with closing(get_connection()) as conn:
+
+        # Retrieve unique usernames, including deleted accounts
+        # and system-generated events.
         user_rows = conn.execute('''
             SELECT DISTINCT COALESCE(
                 u.username,
@@ -178,12 +225,16 @@ def get_audit_log_filter_options() -> dict:
             LEFT JOIN users AS u ON a.user_id = u.user_id
             ORDER BY name COLLATE NOCASE
         ''').fetchall()
+
+        # Retrieve unique event types, excluding NULL and empty values.
         type_rows = conn.execute('''
             SELECT DISTINCT event_type
             FROM audit_logs
             WHERE event_type IS NOT NULL AND event_type <> ''
             ORDER BY event_type COLLATE NOCASE
         ''').fetchall()
+
+    # Return the available filter options to the frontend.
     return {
         'users': [row[0] for row in user_rows if row[0]],
         'event_types': [row[0] for row in type_rows],

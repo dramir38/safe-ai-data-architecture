@@ -1,3 +1,4 @@
+# SQLite-based rate limiting for individual users and API endpoints.
 
 import time
 from contextlib import closing
@@ -5,6 +6,7 @@ from contextlib import closing
 from sqlite_db import get_connection
 
 
+# Enforce a fixed-window request limit for a specific user and endpoint.
 def check_rate_limit(
     user_id: int,
     endpoint: str,
@@ -12,20 +14,26 @@ def check_rate_limit(
     window_seconds: int = 60
 ) -> int:
     """
-    Return 0 if allowed.
-    Return seconds until retry if rate limited.
+    Return 0 if the request is allowed.
+    Return the number of seconds until the user can retry if rate limited.
     """
 
+    # Prevent invalid rate limit configurations.
     if limit < 1 or window_seconds < 1:
         raise ValueError("Invalid rate limit configuration.")
 
+    # Use the current Unix timestamp to track the request window.
     now = int(time.time())
 
     with closing(get_connection()) as conn:
         with conn:
-            # Lock before reading and updating the counter.
+
+            # Acquire a write lock before reading and updating the counter.
+            # This prevents concurrent requests from bypassing the limit
+            # by reading the same request count before it is updated.
             conn.execute("BEGIN IMMEDIATE")
 
+            # Retrieve the counter associated with this user and endpoint.
             row = conn.execute(
                 """
                 SELECT window_start, request_count
@@ -35,7 +43,8 @@ def check_rate_limit(
                 (user_id, endpoint)
             ).fetchone()
 
-            # First request: create the counter.
+            # If no counter exists, initialize a new time window
+            # and count the current request as the first request.
             if row is None:
                 conn.execute(
                     """
@@ -47,9 +56,11 @@ def check_rate_limit(
                 )
                 return 0
 
-            # Time window expired: reset the counter.
+            # Calculate the time elapsed since the current window began.
             elapsed = now - row["window_start"]
 
+            # If the time window has expired, start a new window
+            # and reset the counter to include the current request.
             if elapsed >= window_seconds:
                 conn.execute(
                     """
@@ -61,11 +72,14 @@ def check_rate_limit(
                 )
                 return 0
 
-            # Limit reached: reject without incrementing.
+            # Reject requests that exceed the configured limit.
+            # Return the remaining time without incrementing the counter
+            # or extending the current window.
             if row["request_count"] >= limit:
                 return max(1, window_seconds - elapsed)
 
-            # Request allowed: increment counter.
+            # The request is within the limit. Increment the counter
+            # while preserving the original window start time.
             conn.execute(
                 """
                 UPDATE api_rate_limits
