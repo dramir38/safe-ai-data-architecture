@@ -138,7 +138,8 @@
       id: row.user_id,
       username: row.username,
       role: row.role,
-      active: row.is_active === 1 || row.is_active === true || row.is_active === '1'
+      active: row.is_active === 1 || row.is_active === true || row.is_active === '1',
+      locked: Boolean(row.locked_until) && new Date(row.locked_until).getTime() > Date.now()
     };
   }
 
@@ -156,7 +157,7 @@
     const filtered = users.filter((u) =>
       (!query || u.username.toLowerCase().includes(query) || String(u.id).includes(query)) &&
       (role === 'all' || role === u.role) &&
-      (status === 'all' || (status === 'active' ? u.active : !u.active))
+      (status === 'all' || (status === 'active' ? u.active && !u.locked : status === 'locked' ? u.active && u.locked : !u.active))
     );
 
     $('usersTableBody').innerHTML = filtered.map((u) => {
