@@ -42,6 +42,8 @@ CREATE TABLE IF NOT EXISTS users (
         CHECK (is_active IN (0, 1)),
     must_change_password INTEGER NOT NULL DEFAULT 0
         CHECK (must_change_password IN (0, 1)),
+    failed_login_attempts INTEGER NOT NULL DEFAULT 0 CHECK (failed_login_attempts >= 0),
+    locked_until TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
