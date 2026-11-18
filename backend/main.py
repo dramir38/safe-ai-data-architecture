@@ -12,7 +12,8 @@ from datetime import date
 
 from rate_limit import check_rate_limit
 from users import (generate_password, change_password, get_user_id, get_must_change_password,
-get_password_hash, delete_user, get_user_role, change_user_role, add_user, manager_get_users, admin_get_users, activate_user, admin_reset_password)
+get_password_hash, get_login_lockout, record_failed_login, reset_login_attempts,
+delete_user, get_user_role, change_user_role, add_user, manager_get_users, admin_get_users, activate_user, admin_reset_password)
 from auth import password_match, hash_password, verify_password
 from ai import explain_results, process_question, resolve_question
 from security import validate_and_execute_sql
@@ -324,29 +325,60 @@ def login(request: LoginRequest,response: Response,http_request: Request):
     # Step 1: Retrieve the user's ID
     user_id = get_user_id(request.username)
 
-    # Step 2: Retrieve password hash for active users
+    # Step 2: Reject an account while its database lockout is active.
+    lockout = get_login_lockout(request.username) if user_id is not None else None
+    if lockout and lockout["locked"]:
+        log_event(
+            event_type="login_lockout",
+            status="blocked",
+            user_id=user_id,
+            reason="Login rejected because the account is locked after repeated failed attempts."
+        )
+        raise HTTPException(
+            status_code=423,
+            detail="This account is locked after too many failed login attempts. Contact an administrator to unlock it and reset your password."
+        )
+
+    # Step 3: Retrieve password hash for active users.
     password_hash = (
         get_password_hash(request.username)
         if user_id is not None
         else None
     )
 
-    # Step 3: Verify credentials
+    # Step 4: Verify credentials and persist failed attempts.
     if not password_hash or not verify_password(request.password, password_hash):
-
+        attempt_state = (
+            record_failed_login(request.username)
+            if user_id is not None
+            else None
+        )
         log_event(
             event_type="login",
             status="failed",
             user_id=user_id,
             reason="Invalid credentials."
         )
-
+        if attempt_state and attempt_state["locked"]:
+            log_event(
+                event_type="login_lockout",
+                status="blocked",
+                user_id=user_id,
+                reason="Account locked after five consecutive failed login attempts."
+            )
+            raise HTTPException(
+                status_code=423,
+                detail="This account is locked after five failed login attempts. Contact an administrator to unlock it and reset your password."
+            )
         raise HTTPException(
             status_code=401,
             detail="Invalid username or password."
         )
 
-    # Step 4: Create authenticated session
+    # A valid password clears the consecutive-failure counter.
+    reset_login_attempts(request.username)
+
+    # Step 5: Create authenticated session
     token = create_session(request.username)
 
     # Step 5: Retrieve assigned role
