@@ -1096,8 +1096,9 @@ def admin_activate_user(
 def get_users_for_admin(
         admin: dict = Depends(require_admin)
 ):
+    # User Management lists non-administrator accounts only.
     current_users = admin_get_users()
-    return current_users
+    return [user for user in current_users if user.get("role") != "admin"]
 
 # ADMIN ONLY - Retrieve application audit logs
 @app.get('/api/logs')

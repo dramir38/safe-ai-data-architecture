@@ -154,7 +154,7 @@
     const query = $('userSearch').value.trim().toLowerCase();
     const role = $('roleFilter').value;
     const status = $('statusFilter').value;
-    const filtered = users.filter((u) =>
+    const filtered = users.filter((u) => u.role !== 'admin' &&
       (!query || u.username.toLowerCase().includes(query) || String(u.id).includes(query)) &&
       (role === 'all' || role === u.role) &&
       (status === 'all' || (status === 'active' ? u.active && !u.locked : status === 'locked' ? u.active && u.locked : !u.active))
@@ -163,7 +163,7 @@
     $('usersTableBody').innerHTML = filtered.map((u) => {
       const self = u.username === currentAdmin?.username;
       const disabled = pending || !authorized || !u.active || self;
-      const roleChoices = Object.entries(ROLE_LABELS).map(([key, label]) =>
+      const roleChoices = Object.entries(ROLE_LABELS).filter(([key]) => key !== 'admin').map(([key, label]) =>
         `<option value="${key}" ${key === u.role ? 'selected' : ''}>${label}</option>`
       ).join('');
       const resetDisabled = pending || !authorized || !u.active || self;
@@ -193,7 +193,6 @@
     $('resultsCount').textContent = loading ? 'Loading accounts…' : `Showing ${filtered.length} of ${users.length} accounts`;
     $('totalUsers').textContent = String(users.length);
     $('activeUsers').textContent = String(users.filter((u) => u.active).length);
-    $('adminUsers').textContent = String(users.filter((u) => u.role === 'admin').length);
   }
 
   async function loadUsers() {
@@ -203,7 +202,8 @@
       const data = await api(ENDPOINTS.list);
       // Existing FastAPI route returns an array, not { users: [...] }.
       if (!Array.isArray(data)) throw new Error('Expected an array of users from /api/get_users_for_admin.');
-      users = data.map(normalizeUser);
+      // Defense in depth: the API also excludes administrators; never render them here.
+      users = data.map(normalizeUser).filter((user) => user.role !== 'admin');
       setBanner();
     } catch (error) {
       users = [];
@@ -343,7 +343,7 @@
     event.preventDefault();
     const username = $('newUsername').value.trim();
     const role = $('newUserRole').value;
-    if (!username || !ROLE_LABELS[role] || pending) return;
+    if (!username || !['user', 'manager'].includes(role) || pending) return;
     if (users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
       toast('That username is already in use.', true);
       return;

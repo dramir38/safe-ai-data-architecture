@@ -30,7 +30,7 @@
 
     <main class="main-content">
       <header class="topbar">
-        <div><span class="eyebrow">ACCESS CONTROL</span><h1>User Management</h1><p>Review user accounts, roles, and account status.</p></div>
+        <div><span class="eyebrow">ACCESS CONTROL</span><h1>User Management</h1><p>Manage non-administrator accounts, roles, and account status.</p></div>
         <div class="top-actions">
           <span class="environment"><span class="live-dot"></span> Sandbox environment</span>
           <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">☾ <span>Dark mode</span></button>
@@ -57,12 +57,11 @@
       <section class="user-summary" aria-label="User account summary">
         <article class="user-stat"><span class="user-stat-icon purple">♙</span><div><small>Total users</small><strong id="totalUsers">0</strong><span>Accounts in the database</span></div></article>
         <article class="user-stat"><span class="user-stat-icon green">✓</span><div><small>Active accounts</small><strong id="activeUsers">0</strong><span>Enabled accounts</span></div></article>
-        <article class="user-stat"><span class="user-stat-icon blue">▦</span><div><small>Administrators</small><strong id="adminUsers">0</strong><span>Administrator accounts</span></div></article>
-      </section>
+        </section>
 
       <section class="panel users-panel">
-        <div class="users-heading"><div><h2>All users</h2><p>Manage application accounts and access levels.</p></div><div class="users-heading-actions"><button class="secondary-action" id="refreshUsersBtn" type="button">Refresh</button><button class="primary-action" id="addUserBtn" type="button"><span>＋</span> Add user</button></div></div>
-        <div class="users-toolbar"><label class="search-box"><span>⌕</span><input id="userSearch" type="search" placeholder="Search username or user ID…" aria-label="Search users" /></label><label class="filter-label">Role <select id="roleFilter"><option value="all">All roles</option><option value="admin">Administrator</option><option value="manager">Manager</option><option value="user">User</option></select></label><label class="filter-label">Status <select id="statusFilter"><option value="all">All statuses</option><option value="active">Active</option><option value="locked">Locked</option><option value="inactive">Inactive</option></select></label></div>
+        <div class="users-heading"><div><h2>User accounts</h2><p>Only non-administrator accounts are shown here.</p></div><div class="users-heading-actions"><button class="secondary-action" id="refreshUsersBtn" type="button">Refresh</button><button class="primary-action" id="addUserBtn" type="button"><span>＋</span> Add user</button></div></div>
+        <div class="users-toolbar"><label class="search-box"><span>⌕</span><input id="userSearch" type="search" placeholder="Search username or user ID…" aria-label="Search users" /></label><label class="filter-label">Role <select id="roleFilter"><option value="all">All roles</option><option value="manager">Manager</option><option value="user">User</option></select></label><label class="filter-label">Status <select id="statusFilter"><option value="all">All statuses</option><option value="active">Active</option><option value="locked">Locked</option><option value="inactive">Inactive</option></select></label></div>
         <p id="usersFeedback" class="users-feedback" role="alert" hidden></p><div class="table-wrap users-table-wrap" role="region" tabindex="0" aria-label="Scrollable user account table"><table class="users-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>User ID</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="usersTableBody"></tbody></table><div id="emptyUsers" class="empty-users">Loading accounts…</div></div>
         <div class="users-foot"><span id="resultsCount">Loading accounts…</span><span>Changes are saved to the application database</span></div>
       </section>
@@ -74,7 +73,7 @@
     <form id="addUserForm" method="dialog">
       <div class="dialog-heading"><div><span class="eyebrow">NEW ACCOUNT</span><h2 id="dialogTitle">Add user</h2><p>Create a new application login. A temporary password will be shown once.</p></div><button class="dialog-close" id="closeDialogBtn" type="button" aria-label="Close">×</button></div>
       <label>Username<input id="newUsername" name="username" required maxlength="80" autocomplete="off" placeholder="e.g. testuser" /></label>
-      <label>Role<select id="newUserRole" name="role"><option value="user">User</option><option value="manager">Manager</option><option value="admin">Administrator</option></select></label>
+      <label>Role<select id="newUserRole" name="role"><option value="user">User</option><option value="manager">Manager</option></select></label>
       <div class="dialog-actions"><button class="secondary-action" id="cancelAddBtn" type="button">Cancel</button><button class="primary-action" type="submit">Add user</button></div>
     </form>
   </dialog>
