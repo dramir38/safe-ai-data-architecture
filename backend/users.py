@@ -321,7 +321,7 @@ def manager_get_users() -> list[dict]:
             """
             SELECT user_id, username, role
             FROM users
-            WHERE is_active = 1 ORDER BY username
+            WHERE is_active = 1 AND role != 'admin' ORDER BY username
             """
         )
 
