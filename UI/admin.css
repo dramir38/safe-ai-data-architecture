@@ -94,3 +94,16 @@ body {
 }
 
 .main-nav a span {
+
+/* Manager dashboard active-user list */
+.active-users-panel{margin-top:22px}
+.active-users-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;padding:0;margin:18px 0 0;list-style:none}
+.active-user-item{display:flex;align-items:center;gap:11px;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+.active-user-avatar{width:36px;height:36px;display:grid;place-items:center;flex:0 0 36px;border-radius:50%;background:rgba(112,82,232,.13);color:var(--purple);font-weight:750}
+.active-user-meta{min-width:0;display:grid;gap:3px}
+.active-user-meta strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.active-user-meta small{color:var(--muted)}
+.active-user-state{margin-left:auto;color:var(--green);font-size:12px;font-weight:700}
+.active-users-empty{padding:20px;color:var(--muted);text-align:center}
+.main-nav a[hidden],.admin-link[hidden]{display:none!important}
+@media(max-width:900px){.active-users-list{grid-template-columns:1fr}}
