@@ -36,11 +36,19 @@ fetch('/api/me', {
           .map(part => part.charAt(0).toUpperCase()).join('');
         document.getElementById('accountAvatar').textContent = initials;
 
-        // Display admin navigation only for administrators
-        const isAdmin =
-            String(user.role || '').toLowerCase() === 'admin';
+        // Managers and administrators can open the Manager Dashboard.
+        // Only administrators see User Management and System Logs.
+        const role = String(user.role || '').toLowerCase();
+        const canViewManagerDashboard = role === 'manager' || role === 'admin';
+        const isAdmin = role === 'admin';
 
-        document.getElementById('adminNav').hidden = !isAdmin;
+        const adminNav = document.getElementById('adminNav');
+        adminNav.hidden = !canViewManagerDashboard;
+        const dashboardLink = document.getElementById('managerDashboardLink');
+        if (dashboardLink) dashboardLink.hidden = !canViewManagerDashboard;
+        document.querySelectorAll('[data-admin-only]').forEach(link => {
+            link.hidden = !isAdmin;
+        });
 
         // Backend verified the session
         document.documentElement.style.visibility = 'visible';
