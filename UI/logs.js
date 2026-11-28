@@ -1,5 +1,8 @@
-(() => {
+(async () => {
   'use strict';
+
+  // Hide the page until administrator access is verified.
+  document.documentElement.style.visibility = 'hidden';
 
   const $ = id => document.getElementById(id);
   const PAGE_SIZE = 50;
@@ -7,19 +10,45 @@
   let totalPages = 1;
   let loading = false;
 
-  // These values are display-only; FastAPI is responsible for authorization.
-  let session = null;
-  try {
-    session = JSON.parse(sessionStorage.getItem('safeAiSession') ||
-      localStorage.getItem('safeAiSession') || 'null');
-  } catch (error) {
-    console.warn('Could not read saved display session:', error);
-  }
-  const account = session?.account || 'Safe AI User';
-  $('sidebarName').textContent = account;
-  $('sidebarRole').textContent = `${session?.role || 'User'} · ${session?.environment || 'Sandbox'}`;
-  $('sidebarAvatar').textContent = account.split(/\s+/).slice(0, 2)
-    .map(word => word[0]).join('').toUpperCase() || 'SA';
+    // Verify the authenticated session and administrator role
+    // before initializing the Logs page.
+    let currentUser;
+
+    try {
+      const response = await fetch('/api/me', {
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+
+      if (response.status === 401) {
+        clearDisplaySession();
+        window.location.replace('login.html');
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(`Session validation failed: ${response.status}`);
+      }
+
+      currentUser = await response.json();
+
+      // Restrict this page to administrators.
+      if (String(currentUser.role || '').toLowerCase() !== 'admin') {
+        window.location.replace('index.html');
+        return;
+      }
+
+      // Prevent access while a mandatory password change is pending.
+      if (currentUser.must_change_password) {
+        window.location.replace('login.html');
+        return;
+      }
+
+    } catch (error) {
+      console.error('Session validation failed:', error);
+      window.location.replace('login.html');
+      return;
+    }
 
   // Match the Dashboard theme preference.
   const shell = $('dashboardShell');
@@ -153,7 +182,13 @@
         window.location.replace('login.html');
         return;
       }
-      if (response.status === 403) throw new Error('Administrator access is required to view logs.');
+      // Access may have been revoked since the page was opened.
+      if (response.status === 403) {
+        document.documentElement.style.visibility = 'hidden';
+        $('logRows').replaceChildren();
+        window.location.replace('index.html');
+        return;
+      }
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(typeof errorData.detail === 'string' ? errorData.detail : `Unable to load logs (HTTP ${response.status}).`);
@@ -226,19 +261,8 @@
     $('logsMenuName').textContent = name;
     $('logsMenuRole').textContent = `${displayRole} account`;
   }
-  showAccountIdentity({ username: account, role: session?.role || 'user' });
-  fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' })
-    .then(response => {
-      if (response.status === 401) {
-        clearDisplaySession();
-        window.location.replace('login.html');
-        return null;
-      }
-      if (!response.ok) throw new Error(`Account status HTTP ${response.status}`);
-      return response.json();
-    })
-    .then(user => { if (user) showAccountIdentity(user); })
-    .catch(error => console.error('Unable to load account identity:', error));
+  // Display the identity verified during page initialization.
+  showAccountIdentity(currentUser);
 
   accountButton.addEventListener('click', () => {
     const isOpen = accountButton.getAttribute('aria-expanded') === 'true';
@@ -328,6 +352,10 @@
       savePasswordButton.disabled = false;
     }
   });
+  // Administrator access has been verified.
+  document.documentElement.style.visibility = 'visible';
+
+  // Retrieve the initial page of audit records.
   loadLogs();
 })();
 

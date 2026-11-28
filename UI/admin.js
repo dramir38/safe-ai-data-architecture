@@ -1,62 +1,178 @@
 (() => {
+  'use strict';
   const shell = document.getElementById('dashboardShell');
   const themeButton = document.getElementById('themeToggle');
   const toast = document.getElementById('toast');
+  const usersList = document.getElementById('activeUsersList');
   let toastTimer;
-  function showToast(message) {
+
+  function showToast(message, isError = false) {
     toast.textContent = message;
+    toast.classList.toggle('error', isError);
     toast.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 3500);
   }
-  // Demo dashboard only: the metrics and activity shown here are sample values, not live backend data.
-  let session = null;
-  try { session = JSON.parse(localStorage.getItem('safeAiSession') || sessionStorage.getItem('safeAiSession') || 'null'); } catch (_) {}
-  if (session && session.account) {
-    document.getElementById('sidebarName').textContent = session.account;
-    document.getElementById('topName').textContent = session.account;
-    document.querySelector('.sidebar-bottom .user-label small').textContent = `${session.role || 'Analyst'} · ${session.environment || 'Sandbox'}`;
-    document.querySelector('.account-chip small').textContent = `${session.role || 'Analyst'} · ${session.environment || 'Sandbox'}`;
+  function initials(value) {
+    return String(value || 'SA').split(/[\s._-]+/).filter(Boolean).slice(0,2).map(part => part[0]).join('').toUpperCase();
   }
-  const savedTheme = localStorage.getItem('safeAiDashboardTheme');
-  if (savedTheme === 'dark') shell.classList.add('dark');
-  function renderThemeButton() {
-    const dark = shell.classList.contains('dark');
-    themeButton.innerHTML = dark ? '☀ <span>Light mode</span>' : '☾ <span>Dark mode</span>';
-    themeButton.setAttribute('aria-pressed', String(dark));
+  function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   }
-  renderThemeButton();
-  themeButton.addEventListener('click', () => {
-    shell.classList.toggle('dark');
-    localStorage.setItem('safeAiDashboardTheme', shell.classList.contains('dark') ? 'dark' : 'light');
-    renderThemeButton();
-  });
-  document.getElementById('signOutBtn').addEventListener('click', () => {
-    localStorage.removeItem('safeAiSession');
-    sessionStorage.removeItem('safeAiSession');
-    window.location.href = 'login.html';
-  });
-  document.getElementById('accountChip').addEventListener('click', () => showToast(`Signed in as ${session?.account || 'Omari Edwards'} · ${session?.role || 'Admin'} · ${session?.environment || 'Sandbox'}.`));
-  document.querySelectorAll('[data-demo-link]').forEach(link => link.addEventListener('click', event => {
-    event.preventDefault();
-    showToast(`${link.dataset.demoLink[0].toUpperCase() + link.dataset.demoLink.slice(1)} management is a future feature; this dashboard currently uses sample data.`);
-  }));
-  document.getElementById('rangeSelect').addEventListener('change', event => {
-    const range = Number(event.target.value);
-    const chart = document.getElementById('requestChart');
-    const labels = document.getElementById('xLabels');
-    if (range === 7) {
-      chart.innerHTML = '<defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7052e8" stop-opacity=".28"/><stop offset="100%" stop-color="#7052e8" stop-opacity="0"/></linearGradient></defs><path class="chart-area-fill" d="M0,175 L90,115 L180,145 L270,82 L360,102 L450,58 L540,76 L640,25 L640,220 L0,220 Z"/><path class="chart-line" d="M0,175 L90,115 L180,145 L270,82 L360,102 L450,58 L540,76 L640,25"/><g class="chart-points"><circle cx="0" cy="175" r="4"/><circle cx="90" cy="115" r="4"/><circle cx="180" cy="145" r="4"/><circle cx="270" cy="82" r="4"/><circle cx="360" cy="102" r="4"/><circle cx="450" cy="58" r="4"/><circle cx="540" cy="76" r="4"/><circle cx="640" cy="25" r="4"/></g>';
-      labels.innerHTML = '<span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>';
-    } else {
-      const points = range === 14 ? [[0,175],[50,145],[100,155],[150,95],[200,120],[250,75],[300,110],[350,62],[400,92],[450,50],[500,80],[550,43],[600,58],[640,20]] : [[0,180],[45,150],[90,170],[135,120],[180,140],[225,90],[270,115],[315,72],[360,105],[405,65],[450,90],[495,48],[540,75],[585,40],[640,18]];
-      const line = points.map((p,i)=>`${i?'L':'M'}${p[0]},${p[1]}`).join(' ');
-      const area = `${line} L640,220 L0,220 Z`;
-      chart.innerHTML = `<defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7052e8" stop-opacity=".28"/><stop offset="100%" stop-color="#7052e8" stop-opacity="0"/></linearGradient></defs><path class="chart-area-fill" d="${area}"/><path class="chart-line" d="${line}"/><g class="chart-points">${points.filter((_,i)=>i%2===0||i===points.length-1).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4"/>`).join('')}</g>`;
-      labels.innerHTML = range === 14 ? '<span>Week 1</span><span>Day 3</span><span>Day 5</span><span>Day 7</span><span>Week 2</span><span>Day 11</span><span>Day 14</span>' : '<span>Week 1</span><span>Week 2</span><span>Week 3</span><span>Week 4</span><span>Day 25</span><span>Day 28</span><span>Day 30</span>';
+
+  async function initializeDashboard() {
+    let response;
+    try {
+      response = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' });
+    } catch (_) {
+      window.location.replace('login.html');
+      return;
     }
-    showToast(`Showing sample request activity for the last ${range} days.`);
-  });
-  const logsNav = document.getElementById('logsNav');
-  logsNav.addEventListener('click', event => { event.preventDefault(); showToast('The logs screen has not been added yet.'); });
+    if (!response.ok) {
+      window.location.replace('login.html');
+      return;
+    }
+    const account = await response.json();
+    const role = String(account.role || '').toLowerCase();
+    if (!['manager', 'admin'].includes(role)) {
+      window.location.replace('index.html');
+      return;
+    }
+
+    const displayName = account.username || 'Account';
+    document.getElementById('sidebarName').textContent = displayName;
+    document.getElementById('topName').textContent = displayName;
+    document.getElementById('sidebarRole').textContent = role === 'admin' ? 'Admin · Sandbox' : 'Manager · Sandbox';
+    document.getElementById('topRole').textContent = role === 'admin' ? 'Admin · Sandbox' : 'Manager · Sandbox';
+    document.querySelectorAll('[data-admin-only]').forEach(link => { link.hidden = role !== 'admin'; });
+
+    const savedTheme = localStorage.getItem('safeAiDashboardTheme');
+    if (savedTheme === 'dark') shell.classList.add('dark');
+    function renderThemeButton() {
+      const dark = shell.classList.contains('dark');
+      themeButton.innerHTML = dark ? '☀ <span>Light mode</span>' : '☾ <span>Dark mode</span>';
+      themeButton.setAttribute('aria-pressed', String(dark));
+    }
+    renderThemeButton();
+    themeButton.addEventListener('click', () => {
+      shell.classList.toggle('dark');
+      localStorage.setItem('safeAiDashboardTheme', shell.classList.contains('dark') ? 'dark' : 'light');
+      renderThemeButton();
+    });
+    document.getElementById('accountChip').addEventListener('click', () => showToast('Signed in as ' + displayName + ' · ' + role + ' · Sandbox.'));
+    document.getElementById('signOutBtn').addEventListener('click', async () => {
+      try {
+        const response = await csrfFetch('/api/logout', { method: 'POST', credentials: 'same-origin' });
+        if (!response.ok) throw new Error('Sign out failed.');
+      } catch (error) {
+        showToast(error.message || 'Unable to sign out. Please try again.', true);
+        return;
+      }
+      localStorage.removeItem('safeAiSession');
+      sessionStorage.removeItem('safeAiSession');
+      window.location.href = 'login.html';
+    });
+    // Load dashboard metrics and active users concurrently.
+    await Promise.all([
+      loadDashboardMetrics(),
+      loadActiveUsers()
+    ]);
+
+    // Refresh both metrics and active users.
+    document.getElementById('refreshUsersBtn').addEventListener('click', async () => {
+      await Promise.all([
+        loadDashboardMetrics(),
+        loadActiveUsers()
+      ]);
+    });
+  }
+
+    // Retrieve aggregated AI request metrics from the backend.
+    async function loadDashboardMetrics() {
+      const fields = [
+        'totalRequests',
+        'approvedRequests',
+        'blockedRequests',
+        'approvalRate',
+        'blockedRate',
+        'approvedOutcome',
+        'blockedOutcome',
+        'otherOutcome'
+      ];
+
+      try {
+        const response = await fetch('/api/manager/metrics', {
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
+
+        if (!response.ok) {
+          throw new Error('Unable to load dashboard metrics.');
+        }
+
+        const metrics = await response.json();
+
+        // Update the dashboard metric cards.
+        document.getElementById('totalRequests').textContent =
+          metrics.total_requests.toLocaleString();
+
+        document.getElementById('approvedRequests').textContent =
+          metrics.approved_requests.toLocaleString();
+
+        document.getElementById('blockedRequests').textContent =
+          metrics.blocked_requests.toLocaleString();
+
+        // Display request outcome percentages.
+        document.getElementById('approvalRate').textContent =
+          metrics.approval_rate.toFixed(1) + '%';
+
+        document.getElementById('blockedRate').textContent =
+          metrics.blocked_rate.toFixed(1) + '%';
+
+        // Update the request outcome summary.
+        document.getElementById('approvedOutcome').textContent =
+          metrics.approved_requests.toLocaleString();
+
+        document.getElementById('blockedOutcome').textContent =
+          metrics.blocked_requests.toLocaleString();
+
+        document.getElementById('otherOutcome').textContent =
+          metrics.other_requests.toLocaleString();
+
+      } catch (error) {
+        // Clear unavailable metrics instead of displaying misleading data.
+        fields.forEach(id => {
+          document.getElementById(id).textContent = '—';
+        });
+
+        showToast('Unable to load dashboard metrics.', true);
+        console.error('Dashboard metrics error:', error);
+      }
+    }
+
+  async function loadActiveUsers() {
+    usersList.innerHTML = '<li class="active-users-empty">Loading active users…</li>';
+    try {
+      const response = await fetch('/api/get_users_for_manager', { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) throw new Error(response.status === 403 ? 'Manager access is required.' : 'Unable to load active users.');
+      const users = await response.json();
+      const visibleUsers = Array.isArray(users) ? users.filter(user => user.role !== 'admin') : [];
+      document.getElementById('activeUsersCount').textContent = String(visibleUsers.length);
+      if (!visibleUsers.length) {
+        usersList.innerHTML = '<li class="active-users-empty">There are no active users to display.</li>';
+        return;
+      }
+      usersList.innerHTML = visibleUsers.map(user => {
+        const username = escapeHTML(user.username);
+        const role = String(user.role || 'user').toLowerCase();
+        const roleLabel = role === 'manager' ? 'Manager' : 'User';
+        return '<li class="active-user-item"><span class="active-user-avatar">' + escapeHTML(initials(user.username)) + '</span><span class="active-user-meta"><strong>' + username + '</strong><small>' + roleLabel + '</small></span><span class="active-user-state">Active</span></li>';
+      }).join('');
+    } catch (error) {
+      document.getElementById('activeUsersCount').textContent = '—';
+      usersList.innerHTML = '<li class="active-users-empty">' + escapeHTML(error.message) + '</li>';
+    }
+  }
+
+  initializeDashboard();
 })();

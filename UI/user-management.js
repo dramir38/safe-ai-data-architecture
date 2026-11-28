@@ -15,6 +15,9 @@
 (() => {
   'use strict';
 
+  // Hide the page until administrator access is verified.
+  document.documentElement.style.visibility = 'hidden';
+
   const $ = (id) => document.getElementById(id);
   const ENDPOINTS = Object.freeze({
     me: '/api/me',
@@ -206,10 +209,15 @@
       setBanner();
     } catch (error) {
       users = [];
+      // Access may have been revoked since the page was opened.
       if (error.status === 403) {
         authorized = false;
         $('addUserBtn').disabled = true;
         $('refreshUsersBtn').disabled = true;
+
+        document.documentElement.style.visibility = 'hidden';
+        window.location.replace('index.html');
+        return;
       }
       if (error.status !== 401) setBanner(error.message, true);
     } finally {
@@ -488,29 +496,47 @@
     }
   });
 
-  async function initialize() {
-    render();
-    $('addUserBtn').disabled = true;
-    $('refreshUsersBtn').disabled = true;
-    try {
-      const me = await api(ENDPOINTS.me);
-      if (me.role !== 'admin') {
-        setBanner('Administrator access is required to manage user accounts.', true);
-        loading = false;
-        render();
-        return;
-      }
-      currentAdmin = { username: String(me.username), role: me.role };
-      authorized = true;
-      updateAccountHeader();
-      $('addUserBtn').disabled = false;
-      $('refreshUsersBtn').disabled = false;
-      await loadUsers();
-    } catch (error) {
-      loading = false;
+    async function initialize() {
       render();
-      if (error.status !== 401) setBanner(error.message, true);
+      $('addUserBtn').disabled = true;
+      $('refreshUsersBtn').disabled = true;
+
+      try {
+        // Verify the authenticated session with the backend.
+        const me = await api(ENDPOINTS.me);
+
+        // Restrict this page to administrators.
+        if (me.role !== 'admin') {
+          window.location.replace('index.html');
+          return;
+        }
+
+        // Require mandatory password changes before granting access.
+        if (me.must_change_password) {
+          window.location.replace('login.html');
+          return;
+        }
+
+        currentAdmin = {
+          username: String(me.username),
+          role: me.role
+        };
+
+        authorized = true;
+        updateAccountHeader();
+
+        $('addUserBtn').disabled = false;
+        $('refreshUsersBtn').disabled = false;
+
+        // Administrator access has been verified.
+        document.documentElement.style.visibility = 'visible';
+
+        await loadUsers();
+
+      } catch (error) {
+        console.error('Session validation failed:', error);
+        redirectToLogin();
+      }
     }
-  }
   initialize();
 })();

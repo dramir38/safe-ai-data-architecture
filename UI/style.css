@@ -691,3 +691,9 @@ body.dark-theme .history-empty { color: #8997b2; }
 @media (max-width: 700px) {
   .chat-history-list { max-height: 220px; }
 }
+
+/* Enforce role-based navigation visibility. */
+#adminNav[hidden],
+#adminNav a[hidden] {
+    display: none !important;
+}

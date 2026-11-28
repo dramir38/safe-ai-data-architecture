@@ -3,47 +3,148 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Dashboard | Safe AI</title>
+  <title>Manager Dashboard | Safe AI</title>
+  <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
-  <div class="dashboard-shell" id="dashboardShell">
+  <div class="dashboard-shell manager-dashboard" id="dashboardShell">
     <aside class="sidebar">
       <a class="brand" href="index.html" aria-label="Safe AI chat home"><span class="brand-mark">SA</span><span><strong>Safe AI</strong><small>Data Architecture</small></span></a>
       <nav class="main-nav" aria-label="Main navigation">
         <a href="index.html"><span>⌂</span> Home / AI Chat</a>
-        <a href="index.html#conversation"><span>▤</span> Chats</a>
-        <a class="active" href="admin.html"><span>▦</span> Dashboard</a>
-        <a href="logs.html" id="logsNav"><span>≡</span> Logs</a>
-        <a href="#users" data-demo-link="users"><span>♙</span> Users</a>
-        <a href="#settings" data-demo-link="settings"><span>⚙</span> Settings</a>
+        <a class="active" href="admin.html" aria-current="page"><span>▦</span> Manager Dashboard</a>
+        <a href="user-management.html" data-admin-only hidden><span>♙</span> User Management</a>
+        <a href="logs.html" data-admin-only hidden><span>≡</span> System Logs</a>
       </nav>
       <div class="sidebar-spacer"></div>
       <div class="protected-card"><span class="live-dot"></span><strong>System protected</strong><p>Requests pass through the security and control layer before data is returned.</p></div>
-      <div class="sidebar-bottom"><span class="avatar">OE</span><span class="user-label"><strong id="sidebarName">Omari Edwards</strong><small>Admin · Sandbox (demo)</small></span><button id="signOutBtn" title="Sign out" aria-label="Sign out">↗</button></div>
+      <div class="sidebar-bottom"><span class="avatar">SA</span><span class="user-label"><strong id="sidebarName">Account</strong><small id="sidebarRole">Manager · Sandbox</small></span><button id="signOutBtn" title="Sign out" aria-label="Sign out">↗</button></div>
     </aside>
 
     <main class="main-content">
       <header class="topbar">
-        <div><span class="eyebrow">SYSTEM OVERVIEW</span><h1>Admin Dashboard</h1><p>Monitor system activity, security, and usage.</p></div>
-        <div class="top-actions"><span class="environment"><span class="live-dot"></span> Sandbox environment</span><button class="theme-toggle" id="themeToggle" type="button">☾ <span>Dark mode</span></button><button class="account-chip" id="accountChip"><span class="avatar">OE</span><span><strong id="topName">Omari Edwards</strong><small>Admin · Sandbox</small></span><span>⌄</span></button></div>
+        <div><span class="eyebrow">SYSTEM OVERVIEW</span><h1>Manager Dashboard</h1><p>Monitor system activity, request outcomes, and active users.</p></div>
+        <div class="top-actions">
+          <span class="environment">
+            <span class="live-dot">
+            </span> Sandbox environment</span>
+          <button class="theme-toggle" id="refreshUsersBtn" type="button">
+            ↻ <span>Refresh</span>
+          </button>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">
+            ☾ <span>Dark mode</span>
+          </button>
+          <button class="account-chip" id="accountChip" type="button">
+            <span class="avatar">SA</span>
+            <span><strong id="topName">Account</strong><small id="topRole">Manager · Sandbox</small>
+            </span>
+            <span>⌄</span>
+          </button>
+        </div>
       </header>
 
       <section class="metric-grid" aria-label="System metrics">
-        <article class="metric-card"><div class="metric-heading">Total requests <span class="metric-icon purple">↗</span></div><strong class="metric-value" id="totalRequests">247</strong><small class="positive">↑ 12% <span>from last 7 days</span></small></article>
-        <article class="metric-card"><div class="metric-heading">Approved <span class="metric-icon green">✓</span></div><strong class="metric-value" id="approvedRequests">228</strong><small class="positive">92.3% <span>approval rate</span></small></article>
-        <article class="metric-card"><div class="metric-heading">Blocked <span class="metric-icon red">⊘</span></div><strong class="metric-value" id="blockedRequests">19</strong><small class="negative">7.7% <span>blocked rate</span></small></article>
-        <article class="metric-card"><div class="metric-heading">Active users <span class="metric-icon blue">♙</span></div><strong class="metric-value">5</strong><small class="positive">↑ 2 <span>new this week</span></small></article>
+        <article class="metric-card">
+          <div class="metric-heading">
+            Total requests
+            <span class="metric-icon purple">↗</span>
+          </div>
+          <strong class="metric-value" id="totalRequests">—</strong>
+          <small>All recorded AI requests</small>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-heading">
+            Approved
+            <span class="metric-icon green">✓</span>
+          </div>
+          <strong class="metric-value" id="approvedRequests">—</strong>
+          <small class="positive">
+            <span id="approvalRate">—</span> approval rate
+          </small>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-heading">
+            Blocked
+            <span class="metric-icon red">⊘</span>
+          </div>
+          <strong class="metric-value" id="blockedRequests">—</strong>
+          <small class="negative">
+            <span id="blockedRate">—</span> blocked rate
+          </small>
+        </article>
+
+        <article class="metric-card">
+          <div class="metric-heading">
+            Active users
+            <span class="metric-icon blue">♙</span>
+          </div>
+          <strong class="metric-value" id="activeUsersCount">—</strong>
+          <small>Currently enabled user and manager accounts</small>
+        </article>
+      </section>
+
+      <section class="panel active-users-panel">
+        <div class="panel-heading">
+          <div><h2>Active users</h2>
+            <p>Users and managers with enabled accounts</p>
+          </div>
+        </div>
+        <ul class="active-users-list" id="activeUsersList" aria-live="polite"><li class="active-users-empty">Loading active users…</li></ul>
       </section>
 
       <section class="bottom-grid">
-        <article class="panel activity-panel"><div class="panel-heading"><div><h2>Recent activity</h2><p>Latest requests across the system</p></div><a href="logs.html" class="text-link">View logs →</a></div><div class="table-wrap"><table><thead><tr><th>Request</th><th>User</th><th>Status</th><th>Time</th></tr></thead><tbody id="activityRows"><tr><td><span class="activity-symbol">▤</span>Customer sales summary</td><td>Omari Edwards</td><td><span class="status approved">Approved</span></td><td>2m ago</td></tr><tr><td><span class="activity-symbol">◫</span>Category breakdown</td><td>Sarah Johnson</td><td><span class="status approved">Approved</span></td><td>5m ago</td></tr><tr><td><span class="activity-symbol">▥</span>Inventory questions</td><td>Mike Chen</td><td><span class="status blocked">Blocked</span></td><td>12m ago</td></tr><tr><td><span class="activity-symbol">↗</span>Monthly revenue</td><td>Omari Edwards</td><td><span class="status approved">Approved</span></td><td>18m ago</td></tr></tbody></table></div></article>
+        <article class="panel activity-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Request outcomes</h2>
+              <p>Summary of recorded AI request activity</p>
+            </div>
+            <a href="logs.html" class="text-link"
+               data-admin-only hidden>View logs →</a>
+          </div>
 
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Outcome</th>
+                  <th>Description</th>
+                  <th>Requests</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="status approved">Approved</span></td>
+                  <td>Permitted by the security proxy</td>
+                  <td id="approvedOutcome">—</td>
+                </tr>
+                <tr>
+                  <td><span class="status blocked">Blocked</span></td>
+                  <td>Rejected by the security proxy</td>
+                  <td id="blockedOutcome">—</td>
+                </tr>
+                <tr>
+                  <td>Other</td>
+                  <td>No recorded security decision</td>
+                  <td id="otherOutcome">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
       </section>
-      <footer class="page-footer">Safe AI Data Architecture <span>•</span> Admin dashboard prototype <span>•</span> Sample metrics only</footer>
+      <footer class="page-footer">
+        Safe AI Data Architecture
+        <span>•</span>
+        Manager Dashboard
+      </footer>
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="csrf.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

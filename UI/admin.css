@@ -1,3 +1,4 @@
+/* Existing shared dashboard foundation. */
 :root {
     --navy: #111827;
     --navy-2: #1d2638;
@@ -11,16 +12,14 @@
     --green: #29a36a;
     --red: #d95b51;
     --blue: #4f70f5;
-    --shadow: 0 6px 22px rgba(26,38,68,.04);
+    --shadow: 0 6px 22px rgba(26, 38, 68, .04);
 }
 
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
-    font-family: Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     background: var(--bg);
     color: var(--text);
     font-size: 14px;
@@ -29,7 +28,7 @@ body {
 .dashboard-shell {
     min-height: 100vh;
     display: grid;
-    grid-template-columns: 252px minmax(0,1fr);
+    grid-template-columns: 252px minmax(0, 1fr);
 }
 
 .sidebar {
@@ -63,24 +62,11 @@ body {
     letter-spacing: -1px;
 }
 
-.brand strong,.brand small {
-    display: block;
-}
+.brand strong, .brand small { display: block; }
+.brand strong { font-size: 16px; }
+.brand small { color: #aab5d0; margin-top: 3px; }
 
-.brand strong {
-    font-size: 16px;
-}
-
-.brand small {
-    color: #aab5d0;
-    margin-top: 3px;
-}
-
-.main-nav {
-    display: grid;
-    gap: 6px;
-}
-
+.main-nav { display: grid; gap: 6px; }
 .main-nav a {
     display: flex;
     align-items: center;
@@ -93,4 +79,464 @@ body {
     transition: .15s;
 }
 
-.main-nav a span {
+/* Close the previously unfinished selector. */
+.main-nav a span { width: 18px; text-align: center; }
+.main-nav a[hidden], .admin-link[hidden] { display: none !important; }
+
+/* Manager dashboard only. The other pages keep their own styles. */
+.manager-dashboard {
+    --muted: #68758d;
+    --green: #217a50;
+    --red: #b84640;
+    background: var(--bg);
+    color: var(--text);
+    align-items: start;
+}
+
+.manager-dashboard .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* Center the dashboard brand initials. */
+.manager-dashboard .brand-mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex-shrink: 0;
+    color: #17213a;
+    line-height: 1;
+}
+.manager-dashboard .main-nav a:hover,
+.manager-dashboard .main-nav a.active {
+    background: #25304a;
+    color: #fff;
+}
+.manager-dashboard .main-nav a.active { box-shadow: inset 3px 0 0 #8976ff; }
+.manager-dashboard .main-nav a span { flex: 0 0 18px; }
+.manager-dashboard .sidebar-spacer { flex: 1 0 24px; }
+
+.manager-dashboard .protected-card {
+    background: #192337;
+    border: 1px solid #354158;
+    border-radius: 12px;
+    padding: 15px;
+    margin-top: 20px;
+}
+.manager-dashboard .live-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: #28b778;
+}
+.manager-dashboard .protected-card strong { font-size: 12px; margin-left: 7px; }
+.manager-dashboard .protected-card p {
+    color: #aab5d0;
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 9px 0 0;
+}
+.manager-dashboard .sidebar-bottom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 20px 3px 0;
+    margin-top: 16px;
+    border-top: 1px solid #344055;
+}
+.manager-dashboard .avatar {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 10px;
+    background: #4934a9;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+}
+.manager-dashboard .user-label { flex: 1; min-width: 0; }
+.manager-dashboard .user-label strong,
+.manager-dashboard .user-label small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.manager-dashboard .user-label strong { font-size: 12px; }
+.manager-dashboard .user-label small { font-size: 11px; color: #aab5d0; margin-top: 3px; }
+.manager-dashboard .sidebar-bottom button {
+    border: 0;
+    background: transparent;
+    color: #ced7eb;
+    font-size: 20px;
+    padding: 6px;
+}
+
+/* Main content and account controls. */
+.manager-dashboard .main-content {
+    min-width: 0;
+    width: 100%;
+    min-height: 100vh;
+    padding: 32px clamp(20px, 3.3vw, 48px) 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    background: var(--bg);
+    color: var(--text);
+    overflow: visible;
+}
+.manager-dashboard .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding: 0;
+    margin: 0 0 5px;
+    background: transparent;
+    border: 0;
+    position: static;
+    height: auto;
+}
+.manager-dashboard .eyebrow {
+    color: var(--purple);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+.manager-dashboard .topbar h1 {
+    color: var(--text);
+    font-size: 29px;
+    letter-spacing: -.7px;
+    margin: 7px 0;
+}
+.manager-dashboard .topbar p { font-size: 13px; color: var(--muted); margin: 0; }
+.manager-dashboard .top-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.manager-dashboard .environment {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 11px;
+}
+.manager-dashboard button { font-family: inherit; cursor: pointer; }
+.manager-dashboard .theme-toggle,
+.manager-dashboard .account-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 12px;
+}
+.manager-dashboard .theme-toggle { padding: 10px 12px; font-weight: 650; white-space: nowrap; }
+.manager-dashboard .account-chip { padding: 6px 9px; text-align: left; min-width: 150px; }
+.manager-dashboard .account-chip > span:nth-child(2) { flex: 1; min-width: 0; }
+.manager-dashboard .account-chip strong,
+.manager-dashboard .account-chip small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.manager-dashboard .account-chip small { color: var(--muted); font-size: 10px; margin-top: 3px; }
+.manager-dashboard .account-chip .avatar { width: 31px; height: 31px; flex-basis: 31px; }
+.manager-dashboard .theme-toggle:hover,
+.manager-dashboard .account-chip:hover { border-color: var(--purple); }
+.manager-dashboard :is(button, a):focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; }
+.manager-dashboard [hidden] { display: none !important; }
+
+/* Summary metric cards. */
+.manager-dashboard .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+}
+.manager-dashboard .metric-card,
+.manager-dashboard .panel {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: var(--shadow);
+}
+.manager-dashboard .metric-card { display: flex; flex-direction: column; gap: 12px; padding: 19px; }
+.manager-dashboard .metric-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 650; }
+.manager-dashboard .metric-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 9px;
+    font-size: 16px;
+    font-weight: 750;
+}
+.manager-dashboard .metric-icon.purple { background: #f0edff; color: var(--purple); }
+.manager-dashboard .metric-icon.green { background: #e7f7ed; color: var(--green); }
+.manager-dashboard .metric-icon.red { background: #ffefee; color: var(--red); }
+.manager-dashboard .metric-icon.blue { background: #edf1ff; color: var(--blue); }
+.manager-dashboard .metric-value { display: block; color: var(--text); font-size: 30px; line-height: 1.1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+.manager-dashboard .metric-card small { font-size: 11px; font-weight: 700; line-height: 1.5; }
+.manager-dashboard .positive { color: var(--green); }
+.manager-dashboard .negative { color: var(--red); }
+.manager-dashboard .metric-card small span { color: var(--muted); font-weight: 500; }
+
+/* Shared panel layout and enabled user list. */
+.manager-dashboard .panel { padding: 22px; }
+.manager-dashboard .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; }
+.manager-dashboard .panel-heading h2 { color: var(--text); font-size: 16px; margin: 0 0 5px; }
+.manager-dashboard .panel-heading p { color: var(--muted); font-size: 12px; margin: 0; }
+.manager-dashboard .active-users-panel { margin: 0; }
+.manager-dashboard .active-users-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 10px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.manager-dashboard .active-user-item { display: flex; align-items: center; gap: 11px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); min-width: 0; }
+.manager-dashboard .active-user-avatar { width: 36px; height: 36px; display: grid; place-items: center; flex: 0 0 36px; border-radius: 50%; background: #f0edff; color: var(--purple); font-weight: 750; font-size: 12px; }
+.manager-dashboard .active-user-meta { min-width: 0; display: grid; gap: 3px; flex: 1; }
+.manager-dashboard .active-user-meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.manager-dashboard .active-user-meta small { color: var(--muted); font-size: 11px; }
+.manager-dashboard .active-user-state { margin-left: auto; color: var(--green); font-size: 11px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.manager-dashboard .active-user-state::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.manager-dashboard .active-users-empty { grid-column: 1 / -1; padding: 20px; color: var(--muted); text-align: center; }
+
+/* Recent activity table. */
+.manager-dashboard .bottom-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.manager-dashboard .text-link { color: var(--purple); text-decoration: none; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.manager-dashboard .text-link:hover { text-decoration: underline; }
+.manager-dashboard .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.manager-dashboard .activity-panel table { width: 100%; min-width: 510px; border-collapse: collapse; text-align: left; color: var(--text); }
+.manager-dashboard .activity-panel th { background: var(--bg); color: var(--muted); font-size: 11px; font-weight: 750; padding: 13px 12px; text-align: left; }
+.manager-dashboard .activity-panel td { border-bottom: 1px solid var(--line); padding: 14px 12px; font-size: 12px; vertical-align: middle; }
+.manager-dashboard .activity-panel tbody tr:last-child td { border-bottom: 0; }
+.manager-dashboard .activity-panel td:last-child { color: var(--muted); white-space: nowrap; }
+.manager-dashboard .activity-symbol { display: inline-grid; place-items: center; width: 29px; height: 29px; border-radius: 8px; margin-right: 9px; background: #f0edff; color: var(--purple); vertical-align: middle; }
+.manager-dashboard .status { display: inline-block; border-radius: 20px; padding: 5px 9px; font-size: 10px; font-weight: 750; white-space: nowrap; }
+.manager-dashboard .status.approved { color: #1c8654; background: #e7f7ed; }
+.manager-dashboard .status.blocked { color: #a63b35; background: #ffefee; }
+.manager-dashboard .page-footer { color: var(--muted); text-align: center; font-size: 11px; padding: 8px 0 10px; margin-top: auto; }
+.manager-dashboard .page-footer span { margin: 0 6px; }
+
+/* The toast is outside dashboardShell in admin.html. */
+.manager-dashboard ~ #toast {
+    position: fixed;
+    z-index: 1000;
+    right: 24px;
+    bottom: 24px;
+    max-width: min(380px, calc(100vw - 48px));
+    padding: 14px 18px;
+    border-radius: 10px;
+    background: #17213a;
+    color: #fff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .2);
+    font-size: 13px;
+}
+.manager-dashboard ~ #toast.error { background: #a63b35; color: #fff; }
+.manager-dashboard ~ #toast[hidden] { display: none !important; }
+
+/* Dark mode: admin.js toggles .dark on dashboardShell. */
+.manager-dashboard.dark {
+    --bg: #0c1424;
+    --panel: #152138;
+    --text: #f3f6ff;
+    --muted: #a9b7cf;
+    --line: #30405b;
+    --purple: #9984ff;
+    --green: #80dba6;
+    --red: #ffaaa4;
+    --blue: #aabaff;
+    --shadow: 0 6px 22px rgba(0, 0, 0, .15);
+    color-scheme: dark;
+}
+.manager-dashboard.dark .metric-icon.purple,
+.manager-dashboard.dark .active-user-avatar,
+.manager-dashboard.dark .activity-symbol { background: #302764; color: #c0b6ff; }
+.manager-dashboard.dark .metric-icon.green,
+.manager-dashboard.dark .status.approved { background: #163e2d; color: #a5e5bf; }
+.manager-dashboard.dark .metric-icon.red,
+.manager-dashboard.dark .status.blocked { background: #482725; color: #ffaaa4; }
+.manager-dashboard.dark .metric-icon.blue { background: #202e55; color: #aabaff; }
+.manager-dashboard.dark ~ #toast:not(.error) { background: #152138; color: #f3f6ff; border: 1px solid #30405b; }
+
+/* Manager dashboard user card layout. */
+.manager-dashboard .active-users-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.manager-dashboard .active-user-meta strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.manager-dashboard .active-user-state {
+    flex-shrink: 0;
+}
+
+/* Responsive layout. */
+@media (max-width: 1150px) {
+    .manager-dashboard .active-users-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1050px) {
+    .manager-dashboard .metric-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 790px) {
+    .manager-dashboard {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .manager-dashboard .sidebar {
+        position: static;
+        height: auto;
+        min-height: 0;
+        padding: 14px 18px;
+    }
+
+    .manager-dashboard .brand {
+        padding-bottom: 12px;
+    }
+
+    .manager-dashboard .main-nav {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .manager-dashboard .main-nav a {
+        padding: 9px;
+    }
+
+    .manager-dashboard .sidebar-spacer,
+    .manager-dashboard .protected-card {
+        display: none;
+    }
+
+    .manager-dashboard .sidebar-bottom {
+        margin-top: 10px;
+        padding-top: 10px;
+    }
+
+    .manager-dashboard .main-content {
+        min-height: 0;
+        padding: 22px 16px;
+    }
+
+    .manager-dashboard .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 650px) {
+    .manager-dashboard .active-users-list {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 540px) {
+    .manager-dashboard .metric-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .manager-dashboard .panel {
+        padding: 15px;
+    }
+
+    .manager-dashboard .panel-heading {
+        flex-wrap: wrap;
+    }
+}}
+
+/* Limit the active users list to three visible rows. */
+@media (min-width: 1151px) {
+    .manager-dashboard .active-users-list {
+        grid-auto-rows: 64px;
+        max-height: 212px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        align-content: start;
+        scrollbar-width: thin;
+        scrollbar-color: var(--line) transparent;
+    }
+}
+
+/* Keep the manager dashboard within the desktop viewport. */
+@media (min-width: 1151px) and (min-height: 800px) {
+    body:has(.manager-dashboard) {
+        overflow: hidden;
+    }
+
+    .manager-dashboard {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .manager-dashboard .main-content {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        padding-top: 20px;
+        padding-bottom: 12px;
+        gap: 16px;
+    }
+
+    /* Keep the surrounding dashboard sections stationary. */
+    .manager-dashboard .topbar,
+    .manager-dashboard .metric-grid,
+    .manager-dashboard .bottom-grid,
+    .manager-dashboard .page-footer {
+        flex: 0 0 auto;
+    }
+
+    /* Allow only the active users list to scroll. */
+    .manager-dashboard .active-users-panel {
+        display: flex;
+        flex-direction: column;
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .manager-dashboard .active-users-panel .panel-heading {
+        flex-shrink: 0;
+    }
+
+    .manager-dashboard .active-users-list {
+        min-height: 0;
+        flex: 1 1 auto;
+    }
+
+    /* Reduce unnecessary vertical spacing. */
+    .manager-dashboard .metric-card {
+        padding: 16px;
+        gap: 8px;
+    }
+
+    .manager-dashboard .panel {
+        padding: 18px;
+    }
+
+    .manager-dashboard .activity-panel td {
+        padding: 10px 12px;
+    }
+}
