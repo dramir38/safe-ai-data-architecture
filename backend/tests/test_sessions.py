@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import sqlite_db
 from sqlite_db import initialize_database, get_connection
 from auth import hash_password
-from users import add_user, delete_user
+from users import add_user, delete_user, get_password_hash
 from sessions import create_session, get_session, revoke_session, cleanup_expired_sessions
 
 
@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
         )
 
         # Create a session for the user
-        token = create_session("testuser")
+        token = create_session("testuser", get_password_hash("testuser"))
 
         assert isinstance(token, str)
         assert len(token) > 20
@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
         print("PASS: Repeated revocation handled correctly")
 
         # Create a fresh session
-        expired_token = create_session("testuser")
+        expired_token = create_session("testuser", get_password_hash("testuser"))
 
         # Verify it works before expiration
         assert get_session(expired_token) is not None
@@ -123,7 +123,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
         print("PASS: Expired session removed from database")
 
         # Create a new session for the active user
-        active_token = create_session("testuser")
+        active_token = create_session("testuser", get_password_hash("testuser"))
 
         # Verify the session is valid
         assert get_session(active_token) is not None
@@ -140,7 +140,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
 
         # Verify disabled users cannot create new sessions
         try:
-            create_session("testuser")
+            create_session("testuser", get_password_hash("testuser"))
 
         except ValueError as error:
             assert str(error) == "User not found or inactive."

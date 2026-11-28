@@ -21,7 +21,7 @@ def test_conversations_survive_logout_and_new_login():
 
         with patch.object(sqlite_db, "DB_PATH", test_db):
             add_user("chatuser", hash_password("OriginalPassword123!"), "user")
-            first_token = create_session("chatuser")
+            first_token = create_session("chatuser", get_password_hash("chatuser"))
             user_id = get_session(first_token)["user_id"]
             assert user_id is not None
 
@@ -33,7 +33,7 @@ def test_conversations_survive_logout_and_new_login():
             revoke_session(first_token)
             assert get_session(first_token) is None
 
-            second_token = create_session("chatuser")
+            second_token = create_session("chatuser", get_password_hash("chatuser"))
             assert get_session(second_token)["user_id"] == user_id
             saved = get_conversation(user_id, conversation_id)
             assert saved is not None
@@ -51,7 +51,7 @@ def test_admin_reset_requires_new_password_and_revokes_existing_sessions():
 
         with patch.object(sqlite_db, "DB_PATH", test_db):
             add_user("resetuser", hash_password("OriginalPassword123!"), "user")
-            token = create_session("resetuser")
+            token = create_session("resetuser", get_password_hash("resetuser"))
             assert get_session(token) is not None
 
             temporary_password = "TemporaryPassword456!"

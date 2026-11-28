@@ -18,41 +18,65 @@ from sqlite_db import get_connection
 # Sessions expire 30 minutes after creation.
 SESSION_DURATION = timedelta(minutes=30)
 
+class LoginLockedError(Exception):
+    """Raised when an account is locked during authentication."""
+    pass
 
-# Create an authenticated session for an active user account.
-def create_session(username: str) -> str:
+# Create an authenticated session for an active, unlocked account.
+def create_session(username: str, expected_password_hash: str) -> str:
 
     # Generate a cryptographically secure random session token.
     token = secrets.token_urlsafe(32)
 
-    # Store only the SHA-256 hash of the token in the database.
-    # This prevents stored session hashes from being used directly
-    # as authentication tokens.
+    # Store only the SHA-256 hash of the session token.
     token_hash = hashlib.sha256(token.encode()).hexdigest()
 
-    # Generate UTC timestamps and establish the session expiration time.
-    created_at = datetime.now(timezone.utc)
-    expires_at = created_at + SESSION_DURATION
-
     with closing(get_connection()) as conn:
-
-        # Retrieve the associated user ID and verify the account is active.
-        cursor = conn.execute(
-            """
-            SELECT user_id FROM users
-            WHERE username = ? AND is_active = 1
-            """,
-            (username,)
-        )
-
-        user = cursor.fetchone()
-
-        # Prevent session creation for nonexistent or inactive accounts.
-        if user is None:
-            raise ValueError("User not found or inactive.")
-
-        # Store the session hash, associated user, and timestamps.
         with conn:
+
+            # Prevent concurrent account updates during session creation.
+            conn.execute("BEGIN IMMEDIATE")
+
+            created_at = datetime.now(timezone.utc)
+            expires_at = created_at + SESSION_DURATION
+
+            # Recheck the account status, password hash, and lockout.
+            user = conn.execute(
+                """
+                SELECT user_id, password_hash, locked_until
+                FROM users
+                WHERE username = ? AND is_active = 1
+                """,
+                (username,)
+            ).fetchone()
+
+            if user is None:
+                raise ValueError("User not found or inactive.")
+
+            # Reject authentication if the password changed
+            # after the original credential verification.
+            if user["password_hash"] != expected_password_hash:
+                raise ValueError("Account credentials have changed.")
+
+            # Prevent session creation during an active lockout.
+            if user["locked_until"]:
+                expiry = datetime.fromisoformat(user["locked_until"])
+
+                if expiry > created_at:
+                    raise LoginLockedError("Account temporarily locked.")
+
+            # Clear failed attempts after successful authentication.
+            conn.execute(
+                """
+                UPDATE users
+                SET failed_login_attempts = 0,
+                    locked_until = NULL
+                WHERE user_id = ?
+                """,
+                (user["user_id"],)
+            )
+
+            # Store the authenticated session.
             conn.execute(
                 """
                 INSERT INTO sessions
@@ -67,8 +91,7 @@ def create_session(username: str) -> str:
                 )
             )
 
-    # Return the original token to the backend for delivery
-    # through the browser's session cookie.
+    # Return the original token for delivery through the session cookie.
     return token
 
 

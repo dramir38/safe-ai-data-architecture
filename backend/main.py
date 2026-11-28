@@ -16,12 +16,20 @@ from datetime import date
 
 from rate_limit import check_rate_limit
 from users import (generate_password, change_password, get_user_id, get_must_change_password,
-get_password_hash, delete_user, get_user_role, change_user_role, add_user, manager_get_users, admin_get_users, activate_user, admin_reset_password)
+get_password_hash, delete_user, get_user_role, change_user_role, add_user, manager_get_users,
+admin_get_users, activate_user, admin_reset_password, get_login_lockout, record_failed_login)
 from auth import password_match, hash_password, verify_password
 from ai import explain_results, process_question, resolve_question
 from security import validate_and_execute_sql
-from sessions import create_session, get_session, revoke_session, revoke_all_user_sessions, cleanup_expired_sessions, generate_csrf_token, validate_csrf_token
-from audit import log_event, get_audit_logs, count_audit_logs, get_audit_log_filter_options
+from sessions import (create_session, get_session, revoke_session, revoke_all_user_sessions,
+cleanup_expired_sessions, generate_csrf_token, validate_csrf_token, LoginLockedError)
+from audit import (
+    log_event,
+    get_audit_logs,
+    count_audit_logs,
+    get_audit_log_filter_options,
+    get_dashboard_metrics
+)
 from sqlite_db import DB_PATH, initialize_database
 from conversations import (
     create_conversation, list_conversations, rename_conversation, delete_conversation, add_message,
@@ -358,10 +366,27 @@ ALLOWED_LOGIN_ORIGINS = {
     "http://127.0.0.1:8003"
 }
 
-# Authenticate an active account and issue a browser session cookie.
+# Record blocked login attempts without exposing account lockout
+# information to unauthenticated clients.
+def reject_locked_login(user_id: int | None) -> None:
+    log_event(
+        event_type="login_lockout",
+        status="blocked",
+        user_id=user_id,
+        reason="Login rejected due to temporary account lockout."
+    )
+
+    raise HTTPException(
+        status_code=401,
+        detail="Invalid username or password."
+    )
+
+
+# Authenticate an active, unlocked account and issue a browser session cookie.
 @app.post("/api/login", status_code=201)
 def login(request: LoginRequest, response: Response, http_request: Request):
-    # Reject login attempts from untrusted origins
+
+    # Step 1: Reject login attempts from untrusted origins.
     origin = http_request.headers.get("origin")
 
     if origin not in ALLOWED_LOGIN_ORIGINS:
@@ -377,18 +402,29 @@ def login(request: LoginRequest, response: Response, http_request: Request):
             detail="Invalid login request origin."
         )
 
-    # Step 1: Retrieve the user's ID
+    # Step 2: Retrieve the active user's ID.
     user_id = get_user_id(request.username)
 
-    # Step 2: Retrieve password hash for active users
+    # Step 3: Check whether the account is temporarily locked.
+    lockout = get_login_lockout(request.username)
+
+    if lockout and lockout["locked"]:
+        reject_locked_login(user_id)
+
+    # Step 4: Retrieve the password hash for an active account.
     password_hash = (
         get_password_hash(request.username)
         if user_id is not None
         else None
     )
 
-    # Step 3: Verify credentials
-    if not password_hash or not verify_password(request.password, password_hash):
+    # Step 5: Verify the submitted credentials.
+    if not password_hash or not verify_password(
+        request.password,
+        password_hash
+    ):
+
+        # Record failed authentication.
         log_event(
             event_type="login",
             status="failed",
@@ -396,18 +432,52 @@ def login(request: LoginRequest, response: Response, http_request: Request):
             reason="Invalid credentials."
         )
 
+        # Increment failed login attempts for existing active accounts.
+        if password_hash:
+            lockout = record_failed_login(
+                request.username,
+                password_hash
+            )
+
+            # Enforce the lockout when the failed attempt threshold is reached.
+            if lockout and lockout["locked"]:
+                reject_locked_login(user_id)
+
+        # Return a generic response to avoid exposing account information.
         raise HTTPException(
             status_code=401,
             detail="Invalid username or password."
         )
 
-    # Step 4: Create authenticated session
-    token = create_session(request.username)
+    # Step 6: Create an authenticated session and atomically reset
+    # failed login attempts. Recheck the account state before issuing
+    # a session to prevent concurrent authentication bypasses.
+    try:
+        token = create_session(
+            request.username,
+            password_hash
+        )
 
-    # Step 5: Retrieve assigned role
+    except LoginLockedError:
+        reject_locked_login(user_id)
+
+    except ValueError:
+        log_event(
+            event_type="login",
+            status="failed",
+            user_id=user_id,
+            reason="Account state changed during authentication."
+        )
+
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password."
+        )
+
+    # Step 7: Retrieve the user's assigned role.
     user_role = get_user_role(request.username)
 
-    # Step 6: Record successful authentication
+    # Step 8: Record successful authentication.
     log_event(
         event_type="login",
         status="success",
@@ -415,7 +485,7 @@ def login(request: LoginRequest, response: Response, http_request: Request):
         reason="User authenticated successfully."
     )
 
-    # Step 7: Set the session cookie. HttpOnly prevents JavaScript access,
+    # Step 9: Set the session cookie. HttpOnly prevents JavaScript access,
     # and SameSite=Lax limits cross-site cookie transmission.
     # Secure is disabled for local HTTP development; enable it for HTTPS deployment.
     response.set_cookie(
@@ -427,6 +497,8 @@ def login(request: LoginRequest, response: Response, http_request: Request):
         max_age=1800
     )
 
+    # Step 10: Return authenticated account information and indicate
+    # whether a mandatory password change is required.
     return {
         "authenticated": True,
         "username": request.username,
