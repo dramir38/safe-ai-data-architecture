@@ -239,3 +239,69 @@ def get_audit_log_filter_options() -> dict:
         'users': [row[0] for row in user_rows if row[0]],
         'event_types': [row[0] for row in type_rows],
     }
+
+# Retrieve aggregated AI request metrics for the manager dashboard.
+# Group audit events by request ID to avoid counting individual
+# processing events as separate requests.
+def get_dashboard_metrics() -> dict:
+
+    with closing(get_connection()) as conn:
+
+        row = conn.execute("""
+            WITH request_outcomes AS (
+                SELECT
+                    request_id,
+                    MAX(CASE
+                        WHEN event_type = 'security_validation'
+                             AND status = 'allowed'
+                        THEN 1 ELSE 0
+                    END) AS approved,
+                    MAX(CASE
+                        WHEN event_type = 'security_validation'
+                             AND status = 'blocked'
+                        THEN 1 ELSE 0
+                    END) AS blocked
+                FROM audit_logs
+                WHERE request_id IS NOT NULL
+                  AND event_type IN (
+                      'query_received',
+                      'security_validation'
+                  )
+                GROUP BY request_id
+                HAVING MAX(CASE
+                    WHEN event_type = 'query_received'
+                         AND status = 'received'
+                    THEN 1 ELSE 0
+                END) = 1
+            )
+            SELECT
+                COUNT(*) AS total_requests,
+                COUNT(CASE
+                    WHEN approved = 1 AND blocked = 0 THEN 1
+                END) AS approved_requests,
+                COUNT(CASE
+                    WHEN blocked = 1 THEN 1
+                END) AS blocked_requests
+            FROM request_outcomes
+        """).fetchone()
+
+    # Extract request counts.
+    total = int(row["total_requests"])
+    approved = int(row["approved_requests"])
+    blocked = int(row["blocked_requests"])
+
+    # Account for requests without a recorded security decision.
+    other = total - approved - blocked
+
+    # Calculate percentages while avoiding division by zero.
+    approval_rate = round(approved / total * 100, 1) if total else 0.0
+    blocked_rate = round(blocked / total * 100, 1) if total else 0.0
+
+    return {
+        "total_requests": total,
+        "approved_requests": approved,
+        "blocked_requests": blocked,
+        "other_requests": other,
+        "approval_rate": approval_rate,
+        "blocked_rate": blocked_rate
+    }

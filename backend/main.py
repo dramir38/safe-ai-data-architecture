@@ -1392,6 +1392,17 @@ def get_users_for_manager(
     current_users = manager_get_users()
     return current_users
 
+# Retrieve aggregated AI request metrics for managers and administrators.
+# Return summary statistics without exposing individual audit records,
+# user questions, generated SQL, or security rejection details.
+@app.get("/api/manager/metrics")
+def get_manager_metrics(
+    response: Response,
+    manager: dict = Depends(require_manager)
+):
+    response.headers["Cache-Control"] = "no-store"
+
+    return get_dashboard_metrics()
 
 
 
