@@ -366,8 +366,7 @@ ALLOWED_LOGIN_ORIGINS = {
     "http://127.0.0.1:8003"
 }
 
-# Record blocked login attempts without exposing account lockout
-# information to unauthenticated clients.
+# Record and reject login attempts during an active account lockout.
 def reject_locked_login(user_id: int | None) -> None:
     log_event(
         event_type="login_lockout",
@@ -377,8 +376,12 @@ def reject_locked_login(user_id: int | None) -> None:
     )
 
     raise HTTPException(
-        status_code=401,
-        detail="Invalid username or password."
+        status_code=423,
+        detail=(
+            "Your account has been temporarily locked due to "
+            "multiple failed login attempts. "
+            "Please try again after the 15-minute lockout period."
+        )
     )
 
 

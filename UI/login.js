@@ -75,6 +75,18 @@ loginForm.addEventListener('submit', async (event) => {
         return;
     }
 
+    // Display the backend's account lockout message.
+    if (response.status === 423) {
+        const data = await response.json().catch(() => ({}));
+
+        errorMessage.textContent =
+            data.detail ||
+            'Your account is temporarily locked. Please try again later.';
+
+        errorMessage.hidden = false;
+        return;
+    }
+
     if (!response.ok) {
         console.error('Login request failed:', response.status);
 
