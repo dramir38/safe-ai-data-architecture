@@ -7,10 +7,12 @@
 2. Ensure your docker engine and application are up to date.
 3. Windows Only: WSL is a system dependency needed to run docker on Windows systems, and isn't installed by default in most cases. Run PowerShell as administrator and run the following commands within the PowerShell terminal: `wsl --install` and `wsl --update` 
 4. Ensure the docker engine is running in the background.
+![Docker Engine Running Example](Troubleshooting Readme/Troubleshooting Readme Images/DockerEngineRunning.png)
     - Windows & macOS - Open the docker application and minimize it. There should be an indicator in the bottom right of the open docker application that says docker engine running in green text.
     - Linux (Common Distros) -  Run `sudo systemctl start docker`. It'll silently start the engine in the background.
 5. Ensure you create a .env file in the main system directory and follow the .env setup found in the .env.example file. These .env files are mandatory for the system to function and must be configured on a per-deployment basis.
 6. Confirm all system containers are running by using the "docker compose ps" command. This displays all running containers relating to our system's Docker Compose setup.
+![Docker ps Command Output Example](Troubleshooting Readme/Troubleshooting Readme Images/DockerpsExample.png)
 7. Run `docker compose logs` to view troubleshooting system logs. The command `docker compose logs <service>` where service is replaced with a specific service name allows you to view a specific services system logs.
 
 ## <p align="center"> Common Issues and Fixes </p>
@@ -20,7 +22,7 @@
 <br>
 <br>
 <b>Issue</b>: Replicator login credentials are being rejected by main db. <br>
-<b>Fix</b>: This is a known issue with how dockers init script runs SQL config files. Simply run `docker compose exec db psql -U postgres -d pagila -v ON_ERROR_STOP=1 -a -f /docker-entrypoint-initdb.d/04-replicator-role.sql` and restart system with `docker compose down` and `docker compose up`.
+<b>Fix</b>: This is a known issue with how dockers init script runs SQL config files. Simply run `docker compose exec db psql -U postgres -d pagila -v ON_ERROR_STOP=1 -a -f /docker-entrypoint-initdb.d/03-replicator-role.sql` and restart system with `docker compose down` and `docker compose up`.
 <br>
 <br>
 <b>Issue</b>: After trying the previous fixes, the system is still giving random strange errors. <br>
@@ -28,6 +30,7 @@
 <br>
 <br>
 <b>Issue</b>: If UI components are being displayed improperly, or sessions aren't behaving properly <br>
+![Incognito Browser Example](Troubleshooting Readme/Troubleshooting Readme Images/IncognitoExample.png)
 <b>Fix 1</b>: Connect to webpage via an incognito browser window. <br>
 <b>Fix 2</b>: Clear your browser's cache. <br>
 <b>Fix 3</b>: Temporarily disable webpage caching if your browser has that functionality. <br>
