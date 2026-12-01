@@ -12,7 +12,6 @@
 5. Ensure you create a .env file in the main system directory and follow the .env setup found in the .env.example file. These .env files are mandatory for the system to function and must be configured on a per-deployment basis.
 6. Confirm all system containers are running by using the "docker compose ps" command. This displays all running containers relating to our system's Docker Compose setup.
 7. Run `docker compose logs` to view troubleshooting system logs. The command `docker compose logs <service>` where service is replaced with a specific service name allows you to view a specific services system logs.
-8. 
 
 ## <p align="center"> Common Issues and Fixes </p>
 
