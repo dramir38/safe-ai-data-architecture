@@ -1,4 +1,4 @@
-<p align="center"> SETUP GUIDE </p>
+<h1 align="center">SETUP GUIDE</h1>
 
 <p align="center">
   <a href="../README.md">Overview</a> |
