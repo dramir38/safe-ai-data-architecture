@@ -8,7 +8,7 @@ The application is designed around three security principles: minimize the data 
 
 ### Architecture
 
-![Safe AI Data Architecture — reporting workflow and security controls](Misc/Corrected_AI_Reporting_Architecture.webp)
+![Safe AI Data Architecture — reporting workflow and security controls](Misc/safe-ai-architecture.png)
 
 The diagram illustrates the reporting workflow: a user submits a natural-language question; the backend authenticates the request, asks the AI agent to generate SQL, and sends that SQL through the security proxy. The proxy validates the query and runs allowed read-only operations against a replicated database, not the production-style source. Data replication and masking prepare separate full and masked reporting replicas, while role-based routing determines which replica an authorized application user can access. The system also records activity in its audit and monitoring layer.
 
