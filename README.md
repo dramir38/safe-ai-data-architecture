@@ -1,4 +1,4 @@
-# Safe AI Data Architecture
+<p align="center"> Safe AI Data Architecture </p>
 
 <p align="center">
   <a href="README.md">Overview</a> |
