@@ -1,4 +1,4 @@
-<p align="center"> # Safe AI Data Architecture </p>
+<h1 align="center">Safe Production Data Access Architecture</h1>
 
 <p align="center">
   <a href="README.md">Overview</a> |
