@@ -20,7 +20,7 @@ The diagram illustrates the reporting workflow: a user submits a natural-languag
 
 ## Windows installation and user setup
 
-The following is the full first-time Windows setup guide, verified against a fresh, isolated application deployment. A standalone version is also available in [SETUP_GUIDE.md](SETUP_GUIDE.md).
+The following is the full first-time Windows setup guide, verified against a fresh, isolated application deployment.
 
 **Version:** 1.0 — application deployment verified · November 30, 2026  
 **Repository:** [dramir38/safe-ai-data-architecture](https://github.com/dramir38/safe-ai-data-architecture)  
