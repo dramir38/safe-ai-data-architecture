@@ -39,4 +39,3 @@ Note: These fixes are different for every browser, look up tutorials on how to d
 
 Issue: Forgot admin login credentials or are having trouble logging in as the primary admin account.
 Fix: Rebuild backend container from scratch and rerun the seed_admin Python script. This fix will wipe all system user account data. Run docker compose build --no-cache --pull backend and docker compose up -d --force-recreate backend to rebuild the container. Then run docker compose down and docker compose up to restart the system. Finally, run docker compose exec backend python sqlite_db.py and docker compose exec backend python seed_admin.py to recreate the database and add a new admin account.
-<img width="468" height="648" alt="image" src="https://github.com/user-attachments/assets/abdf2244-907b-459a-9072-a96342513d07" />
