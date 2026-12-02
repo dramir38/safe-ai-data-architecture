@@ -1,5 +1,12 @@
 # Safe AI Data Architecture
 
+<p align="center">
+  <a href="README.md">Overview</a> |
+  <a href="docs/SETUP_GUIDE.md">Setup Guide</a> |
+  <a href="docs/USER_GUIDE.md">User Guide</a> |
+  <a href="docs/TROUBLESHOOTING_GUIDE.md">Troubleshooting Guide</a>
+</p>
+
 ## Project overview
 
 Safe AI Data Architecture is an IT capstone project exploring how AI reporting agents can interact with enterprise-style databases without being granted direct access to sensitive production data. It combines a natural-language web interface, a FastAPI backend, a LangChain/Ollama SQL-generating agent, a deterministic security proxy and separate PostgreSQL replicas.
