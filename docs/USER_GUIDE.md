@@ -1,3 +1,5 @@
+<h1 align="center"> USER GUIDE </h1>
+
 <p align="center">
   <a href="../README.md">Overview</a> |
   <a href="SETUP_GUIDE.md">Setup Guide</a> |
