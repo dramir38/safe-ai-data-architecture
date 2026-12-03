@@ -12,11 +12,11 @@
 1.	Pull the latest version of the system from GitHub.
 2.	Ensure your docker engine and application are up to date.
 3.	Windows Only: WSL is a system dependency needed to run docker on Windows systems, and isn't installed by default in most cases. Run PowerShell as administrator and run the following commands within the PowerShell terminal: wsl --install and wsl --update
-4.	Ensure the docker engine is running in the background. ![Docker Engine Running Example](Troubleshooting Readme/Troubleshooting Readme Images/DockerEngineRunning.png)
+4.	Ensure the docker engine is running in the background. ![Docker Engine Running Example](setup-guide-images/DockerEngineRunning.png)
 Windows & macOS - Open the docker application and minimize it. There should be an indicator in the bottom right of the open docker application that says docker engine running in green text.
 Linux (Common Distros) - Run sudo systemctl start docker. It'll silently start the engine in the background.
 5.	Ensure you create a .env file in the main system directory and follow the .env setup found in the .env.example file. These .env files are mandatory for the system to function and must be configured on a per-deployment basis.
-6.	Confirm all system containers are running by using the "docker compose ps" command. This displays all running containers relating to our system's Docker Compose setup. ![Docker ps Command Output Example](Troubleshooting Readme/Troubleshooting Readme Images/DockerpsExample.png)
+6.	Confirm all system containers are running by using the "docker compose ps" command. This displays all running containers relating to our system's Docker Compose setup. ![Docker ps Command Output Example](setup-guide-images/DockerpsExample.png)
 7.	Run docker compose logs to view troubleshooting system logs. The command docker compose logs <service> where service is replaced with a specific service name allows you to view a specific services system logs.
 
 
@@ -32,7 +32,7 @@ Issue: After trying the previous fixes, the system is still giving random strang
 Fix: Fully rebuild and pull all system images. This fix requires building container images which can take up to about an hour. This also deletes any previously used data essentially resetting the system to its initial state. Run the following commands in order: docker compose down -v --rmi all --remove-orphans, docker compose build --no-cache --pull, docker compose up -d --force-recreate. Once rebuilt, run docker compose down and docker compose up.
 
 Issue: If UI components are being displayed improperly, or sessions aren't behaving properly
-![Incognito Browser Example](Troubleshooting Readme/Troubleshooting Readme Images/IncognitoExample.png) Fix 1: Connect to webpage via an incognito browser window.
+![Incognito Browser Example](setup-guide-images/IncognitoExample.png) Fix 1: Connect to webpage via an incognito browser window.
 Fix 2: Clear your browser's cache.
 Fix 3: Temporarily disable webpage caching if your browser has that functionality.
 Note: These fixes are different for every browser, look up tutorials on how to do these fixes on your browser.

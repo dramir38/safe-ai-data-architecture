@@ -7,12 +7,14 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
+# defines supported datatypes for replication
 SUPPORTED = {
     "text", "character varying", "character",
     "smallint", "integer", "bigint", "numeric", "boolean",
     "date", "timestamp with time zone", "timestamp without time zone", "uuid",
 }
 
+# defines replacement values for given datatypes
 CONSTANTS = {
     "text": "MASKED",
     "character varying": "MASKED",
@@ -62,16 +64,16 @@ FK_PAIRS_SQL = """
 class RulesError(Exception):
     pass
 
-
+# function to define how to load rules file.
 def load_rules(path="rules.json"):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
 
-
+# formatting function
 def _base(typ):
     return typ.split("(")[0].strip()
 
-
+# function that fetches what hashed masked key columns are being replicated and masked.
 def fetch_key_info(cur):
     """Run on the source inside the snapshot. Returns (key_cols, fk_pairs)."""
     cur.execute(UNIQUE_COLS_SQL)
@@ -83,7 +85,7 @@ def fetch_key_info(cur):
         key_cols.add((pt, pc))
     return key_cols, fk_pairs
 
-
+# function for validating rules based on database schema before starting true replication.
 def validate_rules(rules, schema, fk_pairs):
     """Fail before any data moves if the rules don't match the source."""
     errors = []

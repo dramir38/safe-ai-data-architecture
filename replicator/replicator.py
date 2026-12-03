@@ -29,20 +29,23 @@ END $$;
 
 
 def replicate(mode: str, db_destination: str, rules_path: str = "rules.json") -> dict:
+    # handles modes that dont exist gracefully
     if mode not in MODES:
         raise ValueError(f"unknown mode: {mode!r}")
 
+    # defines connections for databases makes it impossible to write to the main database
     main_dsn = os.environ["MAIN_DB"]
     rep_dsn = os.environ[db_destination]
     assert main_dsn != rep_dsn, "refusing to wipe the source"
 
+    # loads and formats rules.json for masked replications
     rules = load_rules(rules_path) if mode == "masked" else {}
     spool, counts, schema = {}, {}, {}
 
     #keys_cols = set()
 
     try:
-        # ---- phase 1: freeze the main database and copy raw data to temp files ----
+        # ---- phase 1: freeze the main database, force connection to readonly mode, and copy raw data to temp tables ----
         with psycopg.connect(main_dsn) as maindb:
             maindb.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
             maindb.read_only = True
@@ -57,6 +60,7 @@ def replicate(mode: str, db_destination: str, rules_path: str = "rules.json") ->
                     validate_rules(rules, schema, fk_pairs)          # fails before any data moves
                     print("Masking plan:", masking_plan(rules, key_cols))   # fails before any data moves
 
+                #writes replicated data to a tempfile per table column if the column follows certain rules
                 for table, cols in schema.items():
                     col_sql = sql.SQL(", ").join(sql.Identifier(c) for c, _, _ in cols)
                     query = sql.SQL("COPY (SELECT {} FROM {}) TO STDOUT").format(
@@ -77,16 +81,19 @@ def replicate(mode: str, db_destination: str, rules_path: str = "rules.json") ->
             cur.execute("SET LOCAL session_replication_role = replica")
             cur.execute(WIPE_SQL)
 
+            # reads data from temp file "f" and runs it against the replica
             for table, f in spool.items():
                 cols = schema[table]
                 col_sql = sql.SQL(", ").join(sql.Identifier(c) for c, _, _ in cols)
                 query = sql.SQL("COPY {} ({}) FROM STDIN").format(
                     sql.Identifier(table), col_sql)
 
+                # Enables masking if required based on masking rules
                 masker = None
                 if mode == "masked" and table in rules:
                     masker = make_line_masker(table, cols, rules[table], key_cols)
 
+                # runs queries against the replica and splits replicated data to a specified buffer sizes (64KB)
                 with cur.copy(query) as copy:
                     if masker is None:                 # full mode, or a table with no rules
                         while chunk := f.read(65536):
@@ -105,11 +112,13 @@ def replicate(mode: str, db_destination: str, rules_path: str = "rules.json") ->
         for f in spool.values():
             f.close()
 
+    # returns information on how much data has bee replicated
     print(f"Replication complete ({mode})")
     for table, rows in sorted(counts.items()):
         print(f"  {table}: {rows} rows")
     return counts
 
+    # defines function for how to format report messages to the backend
 def report_replication(event: str, completion: bool, message: str | None = None) -> None:
     payload = {
         "event": event,
@@ -136,6 +145,7 @@ def report_replication(event: str, completion: bool, message: str | None = None)
         # The API couldn't be reached (down, wrong URL, timeout)
         print(f"Could not reach the API: {error}")
 
+# defines the main replication flow, replicate to both replicas in each replicas required mode, print when both replications are complete ie a full replication cycle.
 def replication_subroutine():
     try:
         # forces replication to happen to different databases.
@@ -165,7 +175,7 @@ def replication_subroutine():
             "An error occurred during replication, see terminal traceback for details."
         )
 
-
+# main function that runs full replication cycles at given time intervals, default being once a minute relative to local time.
 if __name__ == "__main__":
 
     replication_counter: int = 1
