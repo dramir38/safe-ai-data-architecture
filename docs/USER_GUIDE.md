@@ -191,4 +191,240 @@ The AI Chat interface provides conversation management so users can organize and
 
 Saved conversations are displayed in the sidebar.
 
-#### Opening
+a Previous Conversation
+
+1. Open the AI Chat page.
+2. Locate the conversation sidebar.
+3. Select the conversation you want to review.
+4. The application loads the saved conversation and its messages.
+
+#### Renaming a Conversation
+
+1. Locate the conversation in the sidebar.
+2. Select the rename option associated with that conversation.
+3. Enter the new conversation name.
+4. Save the change.
+
+The updated name appears in the conversation sidebar.
+
+#### Deleting a Conversation
+
+1. Locate the conversation you want to remove.
+2. Select the delete option.
+3. Confirm the deletion if prompted.
+4. The conversation is removed from the saved conversation list.
+
+**Important:** Only delete conversations that are no longer needed. Deleted conversations should be treated as unavailable for future access.
+
+*Figure 4. Saved conversations and conversation management controls.*
+
+## 5. Changing Your Password
+
+Users can change their passwords through the application's password change functionality.
+
+Changing your password regularly when necessary helps protect your account, especially if you believe your credentials may have been exposed.
+
+### Steps to Change Your Password
+
+1. Log into the application.
+2. Open the account or password settings area.
+3. Select **Change Password**.
+4. Enter your current password.
+5. Enter your new password.
+6. Re-enter the new password to confirm it.
+7. Submit the password change.
+8. The application verifies the current password and confirms that the new password entries match.
+9. Once accepted, the new password replaces the previous password.
+
+If the current password is incorrect or the new password entries do not match, the application rejects the change and displays an error.
+
+*Figure 5. Change password interface.*
+
+## 6. Session Expiration
+
+For security purposes, the application uses server-managed sessions with a **30-minute expiration period**.
+
+This means that an authenticated session expires after 30 minutes according to the application's configured session expiration policy.
+
+### What Happens When a Session Expires?
+
+1. The user logs into the application.
+2. The backend creates and maintains an authenticated session.
+3. The session is validated when the user accesses protected application features.
+4. After the 30-minute expiration period, the session is no longer accepted.
+5. The user must log in again to continue using the application.
+
+Session expiration is enforced by the backend rather than relying only on the browser.
+
+When a user logs out, the session is also revoked so it cannot continue to authorize requests.
+
+**Important:** If the session expires while you are using the application, return to the login page and authenticate again.
+
+## 7. Manager Dashboard
+
+The Manager Dashboard is available to managers and administrators.
+
+It provides a centralized location for reviewing application activity and system performance.
+
+Dashboard metrics include:
+
+- Total requests
+- Approved requests
+- Blocked requests
+- Active users
+- Recent activity
+
+### Viewing Dashboard Information
+
+1. Log in using a manager or administrator account.
+2. Select **Manager Dashboard** from the navigation menu.
+3. Review the available metric sections.
+4. Examine recent activity for an overview of system usage.
+
+*Figure 6. Manager Dashboard.*
+
+## 8. Logs Page
+
+The Logs page is restricted to administrators.
+
+It provides a record of application events and administrative activity. Administrators can use this information to review system behavior and investigate unusual activity.
+
+### 8.1 Accessing Logs
+
+1. Log in using an administrator account.
+2. Select **Logs** from the navigation menu.
+3. Review the available log entries.
+4. Use the available filters to narrow the results.
+
+### 8.2 Types of Logged Events
+
+The application records events such as:
+
+- User login and logout activity
+- Database query requests
+- AI query generation
+- Security validation results
+- Blocked requests
+- User creation and deletion
+- Role changes
+- Password changes
+
+Administrators can use these records to review application usage, investigate issues, and monitor administrative activity.
+
+*Figure 7. Administrative Logs page.*
+
+## 9. User Management
+
+The User Management page is available only to administrators.
+
+It allows administrators to manage user accounts and their assigned permissions.
+
+### 9.1 Managing User Accounts
+
+1. Log in using an administrator account.
+2. Select **User Management** from the navigation menu.
+3. Review the available user accounts.
+4. Select the account that requires an administrative action.
+5. Use the available account management controls.
+
+Administrator account management includes:
+
+- Creating user accounts
+- Reviewing existing accounts
+- Assigning or changing user roles
+- Removing or deactivating user accounts
+- Managing account access
+
+Administrators should assign permissions based on each user's responsibilities.
+
+*Figure 8. User Management page.*
+
+### 9.2 Account Lockout
+
+The application includes an automatic account lockout feature to help protect against repeated unsuccessful login attempts and potential brute-force attacks.
+
+An account is automatically locked after **five consecutive failed login attempts**.
+
+#### What Happens When an Account Is Locked?
+
+1. A user enters an incorrect password.
+2. The backend records the unsuccessful login attempt.
+3. The system continues tracking failed attempts.
+4. After five failed attempts, the account is locked.
+5. The account remains locked for **15 minutes**.
+6. Once the 15-minute lockout period expires, the account automatically becomes eligible for another login attempt.
+
+The locked account status is maintained by the application's authentication system.
+
+#### What Should Users Do?
+
+If your account becomes locked:
+
+1. Stop attempting to log in.
+2. Wait 15 minutes for the automatic lockout period to expire.
+3. Return to the login page.
+4. Attempt to log in again using your correct credentials.
+
+An administrator does not have to intervene for the 15-minute lockout to expire.
+
+*Figure 9. Account lockout notification.*
+
+### 9.3 Administrator Password Reset and Early Account Recovery
+
+Although the account lockout automatically expires after 15 minutes, an administrator can help restore access sooner.
+
+Administrators can initiate a password reset for a user whose account has been locked or whose credentials need to be replaced.
+
+The recovery process is:
+
+1. Log in using an administrator account.
+2. Open **User Management**.
+3. Locate the affected user account.
+4. Initiate the administrator password reset.
+5. The user is required to establish a new password.
+6. Once the password reset and account recovery process is completed, the user can log in using the new credentials.
+
+This provides an additional recovery option when a user cannot wait for the automatic lockout period to expire or when the administrator believes the existing password should no longer be used.
+
+## 10. Troubleshooting
+
+Use the following table to identify common problems and suggested actions.
+
+| Problem | Possible Explanation | Suggested Action |
+|---|---|---|
+| Unable to log in | Incorrect username or password | Verify your credentials. |
+| Account is locked | Five unsuccessful login attempts | Wait 15 minutes or contact an administrator for an earlier password reset. |
+| First-time login requires a password change | Temporary password was issued | Complete the forced password change. |
+| Session expired | The 30-minute session expiration was reached | Log in again. |
+| Query is rejected due to rate limiting | Five queries were submitted within one minute | Wait until another request is permitted. |
+| AI does not respond | Backend or AI service may be unavailable | Retry and report persistent problems. |
+| Request is blocked | Security proxy rejected the request | Review the question and submit an authorized request. |
+| Unable to access a page | Account does not have the required role | Contact an administrator. |
+| Password change fails | Current password is incorrect or new passwords do not match | Check the entered passwords. |
+| Conversation is missing | Conversation may have been deleted or is not associated with the account | Check the sidebar and contact an administrator if necessary. |
+
+## 11. Security Best Practices
+
+All users should follow these security recommendations:
+
+1. Keep login credentials private.
+2. Do not share accounts with other users.
+3. Change temporary passwords during the first login.
+4. Use strong passwords.
+5. Avoid repeatedly submitting incorrect passwords.
+6. Log out when finished using the application.
+7. Do not attempt to access information outside your assigned permissions.
+8. Avoid submitting excessive AI queries.
+9. Report suspicious account activity to an administrator.
+10. Contact an administrator if you believe your account has been compromised.
+
+## 12. Conclusion
+
+The Safe Production Data Access Architecture for AI Agents application provides a controlled way for users to interact with organizational database information through an AI-powered interface.
+
+The application combines natural-language interaction, backend processing, security validation, database access controls, and role-based permissions.
+
+Additional security features—including password changes, session expiration, query rate limiting, and automatic account lockout—help protect application access and maintain system reliability.
+
+This guide provides instructions for standard users, managers, and administrators to navigate the application and use its available features safely.
+
