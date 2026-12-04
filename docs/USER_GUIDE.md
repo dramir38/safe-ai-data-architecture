@@ -96,7 +96,7 @@ Administrators are responsible for managing user accounts, reviewing system acti
 3. Enter your assigned username and password.
 4. Select **Login**.
 5. After successful authentication, the application opens the interface associated with your account role.
-([Application login page](setup-guide-images/login%20page.png)
+![Application Login Page](setup-guide-images/login%20page.png)
 
 ### 3.2 First-Time Login and Forced Password Change
 
