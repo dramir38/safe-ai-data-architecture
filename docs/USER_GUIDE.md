@@ -116,7 +116,7 @@ Follow these steps:
 8. Once the password has been successfully updated, continue into the application.
 
 Users should not continue using the temporary password after completing the initial login process.
-
+![Change password screen](setup-guide-images/change%20password.png)
 ### 3.3 Logging Out
 
 1. Locate the account or logout option.
@@ -138,6 +138,7 @@ The AI Chat page is the primary interface for interacting with the database thro
 5. Submit the question.
 6. Wait for the AI system to process the request.
 7. Review the response displayed in the conversation.
+![AI Chat page](setup-guide-images/aichatpage.png)
 
 ### 4.2 Submitting Database Questions
 
@@ -217,6 +218,7 @@ The updated name appears in the conversation sidebar.
 
 **Important:** Only delete conversations that are no longer needed. Deleted conversations should be treated as unavailable for future access.
 
+![Recent messages and saved conversations](setup-guide-images/recent%20messsages.png)
 *Figure 4. Saved conversations and conversation management controls.*
 
 ## 5. Changing Your Password
@@ -239,6 +241,7 @@ Changing your password regularly when necessary helps protect your account, espe
 
 If the current password is incorrect or the new password entries do not match, the application rejects the change and displays an error.
 
+![Change password interface](setup-guide-images/change%20password.png)
 *Figure 5. Change password interface.*
 
 ## 6. Session Expiration
@@ -281,7 +284,8 @@ Dashboard metrics include:
 2. Select **Manager Dashboard** from the navigation menu.
 3. Review the available metric sections.
 4. Examine recent activity for an overview of system usage.
-
+   
+![Manager Dashboard](setup-guide-images/manager-dashboard.png)
 *Figure 6. Manager Dashboard.*
 
 ## 8. Logs Page
@@ -312,6 +316,7 @@ The application records events such as:
 
 Administrators can use these records to review application usage, investigate issues, and monitor administrative activity.
 
+![Administrative Logs page](setup-guide-images/logsnew.png)
 *Figure 7. Administrative Logs page.*
 
 ## 9. User Management
@@ -338,6 +343,7 @@ Administrator account management includes:
 
 Administrators should assign permissions based on each user's responsibilities.
 
+![User Management page](setup-guide-images/user%20management.png)
 *Figure 8. User Management page.*
 
 ### 9.2 Account Lockout
@@ -367,6 +373,8 @@ If your account becomes locked:
 4. Attempt to log in again using your correct credentials.
 
 An administrator does not have to intervene for the 15-minute lockout to expire.
+
+![Account lockout notification](setup-guide-images/lockout%20message.png)
 
 *Figure 9. Account lockout notification.*
 
