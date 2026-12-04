@@ -285,7 +285,7 @@ Dashboard metrics include:
 3. Review the available metric sections.
 4. Examine recent activity for an overview of system usage.
    
-![Manager Dashboard](setup-guide-images/manager-dashboard.png)
+![Manager Dashboard](setup-guide-images/manager%20dashboard.png)
 *Figure 6. Manager Dashboard.*
 
 ## 8. Logs Page
